@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manai demo — Chennai plots and homes</title>
+<meta name="claude:search" content="Manai is a working property marketplace and SaaS app for Chennai and Tamil Nadu: plot layouts, apartment projects, villas, gated communities and individual houses. Buyers browse listings, tap plots on a 2.5D layout map or flats on a floor-by-floor tower chart, unlock details with credits or a Buyer Pass, hold plots and book site visits. Property companies and agents subscribe to plans (Owner Free, Agent Starter, Developer Growth, Pro, Enterprise) with a trial, photo and video uploads per listing, GST invoices, plan limits, usage meters, add-ons, team seats, CRM leads and an audit log. Platform admins approve listings and KYC, and track MRR, trials and overdue accounts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a confident, bright consumer property app — friendly, clear, trustworthy
+   IDEA: a developer's layout sales board — every plot a tappable tile that rises when chosen
+   PICTURE: the raised 2.5D layout map, coloured by live plot status, under a spectrum sky
+   COLOUR and TYPE: spectrum gradient violet→magenta→orange→gold on white / deep night; Hind Madurai (Tamil + Latin)
+   LAYOUT: phone-first app: gradient app bar, content column, bottom tabs, bottom sheets */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f5fb,#0f0d17);--card:light-dark(#ffffff,#1a1726);--ink:light-dark(#17142a,#f1eefb);--mut:light-dark(#625d78,#a9a3c2);--line:light-dark(#e4e1ef,#2c2840);
+--g1:#6a3df0;--g2:#d6339b;--g3:#ff7a2f;--g4:#ffc23d;
+--spec:linear-gradient(100deg,var(--g1) 0%,var(--g2) 38%,var(--g3) 72%,var(--g4) 100%);
+--acc:light-dark(#6a3df0,#a58bff);
+--av:#1fa971;--rs:#f2bd1d;--sd:#e0484a;--bk:#8d8aa0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Hind Madurai',system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{position:sticky;top:0;z-index:20;background:var(--spec);color:#fff;padding:12px max(4vw,16px) 14px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 24px #6a3df033}
+.logo{font-weight:700;font-size:24px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.logo svg{width:28px;height:28px}
+.bar .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 11px;font-size:14px;font-weight:600;white-space:nowrap}
+.bar .chip{background:#ffffff2e;color:#fff;border:1px solid #ffffff55}
+main{max-width:980px;margin:0 auto;padding:16px max(4vw,14px) 110px}
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;max-width:150px;min-height:52px;border:0;background:none;border-radius:14px;color:var(--mut);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-current=page]{color:var(--acc);background:light-dark(#efeafe,#241d3d)}
+</style>
+<header class="bar"><div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 20 16 26 28 20 16 14Z" fill="#fff" opacity=".55"/><path d="M4 15 16 21 28 15 16 9Z" fill="#fff"/></svg>Manai</div><span class="chip" id="city">Chennai</span><span class="sp"></span><span class="chip" id="credits" hidden></span></header>
+<div id="banner"></div>
+<main id="view"><p style="color:var(--mut)">Loading Manai…</p></main>
+<nav class="tabs" id="tabs" hidden></nav>
+
+<style>
+h1{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:6px 0 4px;text-wrap:balance}
+h2{font-size:21px;line-height:1.2;margin:22px 0 10px}
+h3{font-size:17px;margin:0 0 4px}
+.mut{color:var(--mut)}.small{font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.btn{min-height:46px;border:0;border-radius:14px;padding:10px 18px;font-weight:600;cursor:pointer;background:var(--spec);color:#fff;box-shadow:0 4px 14px #d6339b33}
+.btn.ghost{background:none;color:var(--acc);border:1.5px solid var(--acc);box-shadow:none}
+.btn.plain{background:light-dark(#efedf6,#262238);color:var(--ink);box-shadow:none}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tabs button:focus-visible,.lc:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;min-height:46px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;font-size:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+.kpis .card{padding:10px;text-align:center}.kpis b{font-size:22px;display:block}
+@media(max-width:560px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.badge{display:inline-block;font-size:13px;font-weight:600;border-radius:8px;padding:2px 8px;background:light-dark(#e9f7f0,#163126);color:light-dark(#137a50,#6fdcaa);white-space:nowrap}
+.badge.warn{background:light-dark(#fff4d6,#3a2f10);color:light-dark(#8a6400,#ffd76a)}
+.badge.bad{background:light-dark(#fde8e8,#3a1717);color:light-dark(#b42b2d,#ff8f90)}
+.badge.spec{background:var(--spec);color:#fff}
+.note{font-size:13px;color:var(--mut)}
+.alert{max-width:980px;margin:12px auto 0;padding:0 max(4vw,14px)}
+.alert .card{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-width:1.5px}
+.alert .warn{border-color:#f2bd1d;background:light-dark(#fffaeb,#2a2410)}
+.alert .bad{border-color:#e0484a;background:light-dark(#fff3f3,#2c1515)}
+.alert .info{border-color:var(--acc);background:light-dark(#f7f3ff,#1d1830)}
+.meter{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.meter span{display:block;height:100%;background:var(--spec)}
+.meter.full span{background:var(--sd)}
+.plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.plans .card.cur{border:2px solid var(--acc)}
+.plans ul{padding-left:18px;margin:8px 0;font-size:14px}
+.price{font-size:24px;font-weight:700}
+.seg{display:inline-flex;background:light-dark(#efedf6,#262238);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;border-radius:10px;padding:6px 14px;font-weight:600;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #0002}
+pre.code{background:light-dark(#f4f2fb,#221e33);border-radius:12px;padding:10px;overflow:auto;font-size:13px;white-space:pre-wrap;word-break:break-all}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:10px 0}
+.gal>*{flex:none;width:min(78%,420px);aspect-ratio:4/3;border-radius:16px;overflow:hidden;scroll-snap-align:start;background:light-dark(#ece9f5,#221e33);border:0;padding:0;cursor:pointer;position:relative}
+.gal img,.gal video{width:100%;height:100%;object-fit:cover;display:block}
+.gal .vtag{position:absolute;left:8px;top:8px;background:#000a;color:#fff;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;pointer-events:none}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:10px 0}
+.mgrid figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.mgrid img,.mgrid video{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#0002}
+.mgrid figcaption{padding:6px;display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.mgrid figcaption button{min-height:32px;padding:2px 8px;font-size:12px}
+.drop{border:2px dashed var(--acc);border-radius:14px;padding:14px;text-align:center;background:light-dark(#f7f3ff,#1d1830)}
+.drop input{border:0;background:none;min-height:auto;padding:6px 0}
+.lc .cov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lb img,.lb video{width:100%;max-height:62vh;object-fit:contain;border-radius:12px;background:#000}
+.check{list-style:none;padding:0;margin:8px 0}.check li{padding:4px 0}.check li::before{content:"○ ";color:var(--mut)}.check li.ok::before{content:"✓ ";color:var(--av);font-weight:700}
+</style>
+
+<style>
+.hero{border-radius:22px;padding:20px;color:#fff;background:var(--spec);position:relative;overflow:hidden;margin-bottom:16px}
+.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:#ffffff22}
+.hero h1{color:#fff}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin:12px 0}
+@media(max-width:600px){.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.lc{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;cursor:pointer;text-align:left;padding:0;display:block;width:100%}
+.lc .cov{height:150px;position:relative}
+.lc .cov svg{position:absolute;inset:0;width:100%;height:100%}
+.lc .bd{padding:12px 14px 14px}
+.lc .pr{font-weight:700;font-size:18px}
+.stat{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+</style>
+
+<style>
+.mapwrap{background:light-dark(#fbfaff,#141121);border:1px solid var(--line);border-radius:20px;padding:8px;position:relative}
+.mapwrap svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.plot{cursor:pointer;transition:transform .18s ease}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;margin:8px 4px;align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.lock{border:1.5px dashed var(--acc);border-radius:16px;padding:14px;background:light-dark(#f7f3ff,#1d1830)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:4px 12px;font-size:15px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
+.sheet{position:fixed;inset:0;z-index:40;background:#0b081899;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet .pane{background:var(--card);width:min(640px,100%);max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+.dims{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;margin:10px 0}
+.dims div{background:light-dark(#f4f2fb,#221e33);border-radius:12px;padding:8px 4px}
+.dims b{display:block;font-size:18px}
+.cost td{padding:4px 0}.cost td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cost tr.tot td{border-top:1.5px solid var(--line);font-weight:700;font-size:18px;padding-top:8px}
+table{width:100%;border-collapse:collapse}
+.tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+.tbl td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;max-width:92vw;box-shadow:0 8px 30px #0005}
+.toast[hidden]{display:none}
+@media(max-width:600px){table.stack{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td.n{text-align:left}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut)}}
+@media print{body>*:not(#sheet){display:none!important}#sheet{position:static;background:none;display:block}.sheet .pane{max-height:none;width:100%;animation:none}.noprint,.grab{display:none!important}}
+</style>
+<div class="sheet" id="sheet" hidden><div class="pane" id="pane" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const DAY=864e5, NOW=()=>Date.now();
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=v=>(v<0?'−':'')+'₹'+Math.abs(Math.round(v)).toLocaleString('en-IN');
+const lakh=v=>v>=1e7?'₹'+(v/1e7).toFixed(2)+' Cr':'₹'+(v/1e5).toFixed(2)+' L';
+const fdate=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const rid=p=>p+NOW().toString(36)+Math.random().toString(36).slice(2,6);
+const $=s=>document.querySelector(s);
+const ROLES={buyer:'Buyer',developer:'Property company / developer',agent:'Agent / broker',owner:'Individual owner',other:'Other (aggregator, consultant)',admin:'Platform admin (demo)'};
+const SELLER=r=>['developer','agent','owner','other'].includes(r);
+
+/* ---------- SaaS plans: defaults, overridden by admin pricing (config/pricing) ---------- */
+let GST=0.18;
+const DEF_PLANS={
+ free:{n:'Owner Free',m:0,y:0,list:1,seats:1,look:0,feat:0,photos:5,videos:0,map:'2D grid',crm:'Basic lead inbox',embed:0,api:0,who:'Individual owners'},
+ starter:{n:'Agent Starter',m:1499,y:14990,list:5,seats:2,look:10,feat:0,photos:15,videos:0,map:'2.5D map',crm:'CRM',embed:0,api:0,who:'Agents and brokers'},
+ growth:{n:'Developer Growth',m:9999,y:99990,list:3,seats:5,look:50,feat:1,photos:25,videos:3,map:'2.5D map',crm:'CRM + WhatsApp alerts',embed:0,api:0,who:'Developers, up to 3 projects'},
+ pro:{n:'Developer Pro',m:24999,y:249990,list:10,seats:15,look:200,feat:1,photos:999,videos:999,map:'3D with Vastu and sun overlay',crm:'CRM + API and webhooks',embed:1,api:1,who:'Developers, up to 10 projects'},
+ enterprise:{n:'Enterprise',m:75000,y:750000,list:999,seats:999,look:9999,feat:99,photos:999,videos:999,map:'3D',crm:'+ SSO, custom workflows',embed:1,api:1,who:'Large developers, white-label'}};
+const DEF_ADDON={seat:599,boost:4999,boostDays:7,pack:4000,packN:100,c3:199,c10:499,pass:999,passN:30,passDays:90,trialDays:14,graceDays:7,gst:18,freeCredits:2,maxPhotoMB:10,maxVideoMB:30};
+const PLANS={},ADDON={};
+const PFIELDS=[['n','Name','text'],['m','Monthly ₹','num'],['y','Yearly ₹','num'],['list','Projects / listings','num'],['seats','Seats','num'],['look','Lookups / month','num'],['feat','Featured slots','num'],['photos','Photos / listing','num'],['videos','Videos / listing','num']];
+const AFIELDS=[['seat','Extra seat ₹/month'],['boost','Featured boost ₹'],['boostDays','Boost length (days)'],['pack','Land-record pack ₹'],['packN','Lookups per pack'],['c3','3 credits ₹'],['c10','10 credits ₹'],['pass','Buyer Pass ₹'],['passN','Pass unlocks'],['passDays','Pass length (days)'],['trialDays','Free trial (days)'],['graceDays','Grace after failed payment (days)'],['gst','GST %'],['freeCredits','Free credits on sign-up'],['maxPhotoMB','Max photo size (MB)'],['maxVideoMB','Max video size (MB, up to 32)']];
+function syncPricing(){const pc=(S.data.config&&S.data.config.pricing)||{};
+  for(const k in DEF_PLANS)PLANS[k]={...DEF_PLANS[k],...((pc.plans||{})[k]||{})};
+  Object.assign(ADDON,DEF_ADDON,pc.addons||{});GST=(+ADDON.gst||0)/100;}
+const lim=v=>v>=999?'Unlimited':v;
+const monthKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)};
+
+/* Sample data — used for the offline demo */
+const SAMPLE_CFG={stamp:7,reg:2,legal:15000,freePhotos:5,paidPhotos:25,tokenFee:10000,gstUC:5,gstAff:1,heroTitle:'Plots, flats, villas and houses around Chennai',heroText:'Tap any plot or flat to see its size, facing, price and full landing cost.',featured:'gm2'};
+const SAMPLE=[
+{id:'gm2',title:'Green Meadows Phase 2',locality:'Guduvanchery',lat:12.8452,lng:80.0606,sellerId:'demo-dev-1',sellerName:'Sri Lakshmi Developers',sellerRole:'developer',sellerPhone:'98XXX XX210',callFrom:9,callTo:19,tier:'featured',status:'approved',rows:6,cols:8,w:30,d:40,road:30,rate:3200,gv:1900,plots:'AAASAAABAASAAAAAAAAASAAAAAAASSAAAAAAAAAAAAABAAAA',approval:{dtcp:'DTCP/2023/0417',cmda:'',rera:'TN/29/Layout/0112/2024',bank:true},verified:{dtcp:true,cmda:false,rera:true,bank:true},survey:{no:'214/2B, 215/1',village:'Nandivaram',taluk:'Chengalpattu',cls:'Punjai (dry) — DTCP approved layout',ownerMatch:'Yes',ec:'No encumbrance found 2010–2026'},amen:'Tar roads, street lights, compound wall, park, OHT water',lastConfirmed:0,createdAt:0},
+{id:'sa1',title:'Sunrise Avenue',locality:'Kelambakkam',lat:12.7845,lng:80.2206,sellerId:'demo-dev-2',sellerName:'Coastal Homes & Plots',sellerRole:'developer',sellerPhone:'97XXX XX448',callFrom:10,callTo:18,tier:'featured',status:'approved',rows:4,cols:10,w:30,d:50,road:40,rate:5200,gv:3100,plots:'AASAAAAABAAAAASAAAAASSAAAAAAAAAAAAAAAAAA',approval:{dtcp:'',cmda:'CMDA/PPD/LO/0098/2024',rera:'TN/01/Layout/0331/2024',bank:true},verified:{dtcp:false,cmda:true,rera:true,bank:true},survey:{no:'88/3A',village:'Kelambakkam',taluk:'Thiruporur',cls:'Natham converted — CMDA approved layout',ownerMatch:'Yes',ec:'One mortgage 2019, discharged 2023'},amen:'40 ft main road, underground drainage, CCTV gate',lastConfirmed:0,createdAt:0},
+{id:'tn3',title:'Thiru Nagar Extension',locality:'Thiruporur',lat:12.7260,lng:80.1880,sellerId:'demo-own-1',sellerName:'R. Selvam',sellerRole:'owner',sellerPhone:'94XXX XX031',callFrom:17,callTo:20,tier:'free',status:'approved',rows:3,cols:6,w:40,d:60,road:24,rate:2600,gv:1500,plots:'AAAAAASAAAAAAABAAA',approval:{dtcp:'Applied 2025',cmda:'',rera:'',bank:false},verified:{dtcp:false,cmda:false,rera:false,bank:false},survey:{no:'402/1',village:'Thandarai',taluk:'Thiruporur',cls:'Punjai (dry) — approval pending',ownerMatch:'Partial',ec:'Sale 2016; no loans recorded'},amen:'Gravel road, EB line nearby',lastConfirmed:-20,createdAt:0},
+{id:'sk1',ptype:'apartment',title:'Skyline Residency',locality:'Pallikaranai',lat:12.9349,lng:80.2137,sellerId:'demo-dev-2',sellerName:'Coastal Homes & Plots',sellerRole:'developer',sellerPhone:'97XXX XX448',callFrom:10,callTo:19,tier:'featured',status:'approved',towers:2,floors:10,perFloor:4,rate:6800,floorRise:35,gv:4200,unitTypes:[{name:'2 BHK',bhk:2,carpet:860,sba:1180,bath:2,balcony:1,facing:'East'},{name:'3 BHK',bhk:3,carpet:1180,sba:1590,bath:3,balcony:2,facing:'North'},{name:'2 BHK',bhk:2,carpet:860,sba:1180,bath:2,balcony:1,facing:'West'},{name:'3 BHK large',bhk:3,carpet:1290,sba:1720,bath:3,balcony:2,facing:'South'}],plots:'SSAAASAAAABAAAASAAAAAAAASAAAAAAAAAAAAAAAAAASSAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAA',cstatus:'Under construction',possession:'2028-06',parking:'Covered',parkPrice:300000,maint:3.5,furnish:'Unfurnished',landAcres:2.4,openPct:62,amenSel:['Clubhouse','Swimming pool','Gym','Children\'s play area','24×7 security','CCTV','Power backup','Lifts','Rainwater harvesting','EV charging'],approval:{dtcp:'',cmda:'CMDA/PP/B/0211/2025',rera:'TN/01/Building/0420/2025',bank:true},verified:{dtcp:false,cmda:true,rera:true,bank:true},survey:{no:'312/4A',village:'Pallikaranai',taluk:'Sholinganallur',cls:'Converted residential — CMDA approved building',ownerMatch:'Yes',ec:'Project loan with SBI, NOC on file'},amen:'10 minutes to Velachery MRTS, 2 schools within 2 km',lastConfirmed:0,createdAt:0},
+{id:'pg1',ptype:'villa',title:'Palm Grove Villas',locality:'Perumbakkam',lat:12.8996,lng:80.1966,sellerId:'demo-dev-1',sellerName:'Sri Lakshmi Developers',sellerRole:'developer',sellerPhone:'98XXX XX210',callFrom:9,callTo:19,tier:'free',status:'approved',rows:2,cols:6,w:30,d:50,road:30,gv:2800,unitTypes:[{name:'3 BHK villa',bhk:3,builtUp:1780,bath:3,floors:'G+1',price:9800000},{name:'4 BHK villa',bhk:4,builtUp:2350,bath:4,floors:'G+2',price:13900000}],plots:'SAAAAASAABAA',cstatus:'Ready to move',possession:'',parking:'Covered',furnish:'Semi-furnished',maint:0,amenSel:['24×7 security','CCTV','Power backup','Rainwater harvesting'],approval:{dtcp:'DTCP/2022/1180',cmda:'',rera:'TN/29/Building/0098/2023',bank:true},verified:{dtcp:true,cmda:false,rera:true,bank:true},survey:{no:'77/2C',village:'Perumbakkam',taluk:'Sholinganallur',cls:'Residential — DTCP approved',ownerMatch:'Yes',ec:'No encumbrance 2008–2026'},amen:'Each villa with private terrace and car porch',lastConfirmed:0,createdAt:0},
+{id:'lc1',ptype:'gated',title:'Lotus County',locality:'Oragadam',lat:12.8390,lng:79.9530,sellerId:'demo-dev-1',sellerName:'Sri Lakshmi Developers',sellerRole:'developer',sellerPhone:'98XXX XX210',callFrom:9,callTo:19,tier:'free',status:'approved',rows:4,cols:8,w:28,d:45,road:30,gv:1800,unitTypes:[{name:'3 BHK row house',bhk:3,builtUp:1550,bath:3,floors:'G+1',price:7400000},{name:'3 BHK row house',bhk:3,builtUp:1550,bath:3,floors:'G+1',price:7400000},{name:'4 BHK villa',bhk:4,builtUp:2150,bath:4,floors:'G+1',price:10600000}],plots:'AASAAAAAAAAAABAAAASAAAAAAAAAAAAA',cstatus:'Under construction',possession:'2028-03',parking:'Covered',furnish:'Semi-furnished',maint:2.5,landAcres:6.5,openPct:48,amenSel:['Clubhouse','Swimming pool','Gym','Children\'s play area','24×7 security','CCTV','Power backup','Jogging track','Indoor games','Party hall','Landscaped garden','Sewage treatment plant','Visitor parking'],approval:{dtcp:'DTCP/2024/0566',cmda:'',rera:'TN/29/Building/0310/2024',bank:true},verified:{dtcp:true,cmda:false,rera:true,bank:true},survey:{no:'145/1, 146',village:'Vadakupattu',taluk:'Sriperumbudur',cls:'Residential — DTCP approved gated layout',ownerMatch:'Yes',ec:'No encumbrance 2011–2026'},amen:'Near Oragadam industrial corridor; shuttle to Sriperumbudur',lastConfirmed:0,createdAt:0},
+{id:'hs1',ptype:'house',title:'3 BHK independent house near Medavakkam junction',locality:'Medavakkam',lat:12.9200,lng:80.1920,sellerId:'demo-own-2',sellerName:'K. Anand',sellerRole:'owner',sellerPhone:'99XXX XX512',callFrom:17,callTo:21,tier:'free',status:'approved',w:30,d:40,road:24,builtUp:1650,bhk:3,bath:3,hfloors:'G+1',age:6,facing:'East',parking:'Covered',water:'Corporation + borewell',eb:'Three phase',price:11500000,negotiable:'Yes',cstatus:'Ready to move',furnish:'Semi-furnished',gv:4600,plots:'A',approval:{dtcp:'DTCP/BP/2019/2231',cmda:'',rera:'',bank:true},verified:{dtcp:true,cmda:false,rera:false,bank:true},survey:{no:'58/3B',village:'Medavakkam',taluk:'Sholinganallur',cls:'Residential — approved building plan',ownerMatch:'Yes',ec:'Home loan closed 2024'},amen:'Modular kitchen, solar water heater, 5 min to bus stand',lastConfirmed:0,createdAt:0}
+];
+const SAMPLE_SUBS={'u_demo-dev-1':{name:'Sri Lakshmi Developers',plan:'growth',cycle:'m',status:'active',start:-10,end:20},'u_demo-dev-2':{name:'Coastal Homes & Plots',plan:'pro',cycle:'y',status:'active',start:-40,end:325}};
+
+/* ---------- storage: shared db when available, else this browser ---------- */
+const COLS=['listings','holds','leads','taps','config','companies','subs','invoices','audit','requests'];
+const S={mode:'local',db:null,uid:'me',me:null,data:Object.fromEntries(COLS.map(c=>[c,{}])),users:{},view:'browse',open:null,heat:false,q:'',loc:'',budget:'',ptype:'',bhk:'',cyc:'m',login:{step:1,phone:'',otp:''},edit:null,co:null};
+const LKEY='manai-demo-v1';
+function localLoad(){let d=null;try{d=JSON.parse(localStorage.getItem(LKEY)||'null')}catch(e){}
+  if(!d){d={config:{main:SAMPLE_CFG},users:{},cur:null};COLS.forEach(c=>d[c]=d[c]||{});
+    SAMPLE.forEach(l=>d.listings[l.id]={...l,lastConfirmed:NOW()+l.lastConfirmed*DAY,createdAt:NOW()-30*DAY});
+    Object.entries(SAMPLE_SUBS).forEach(([k,s])=>d.subs[k]={id:k,tenantId:k,name:s.name,plan:s.plan,cycle:s.cycle,amount:s.cycle==='y'?DEF_PLANS[s.plan].y:DEF_PLANS[s.plan].m,status:s.status,periodStart:NOW()+s.start*DAY,periodEnd:NOW()+s.end*DAY,extraSeats:0,packLookups:0,lookupsUsed:0,usagePeriod:monthKey(),createdAt:NOW()-60*DAY})}
+  COLS.forEach(c=>S.data[c]=d[c]||{});S.users=d.users||{};Object.values(S.data.listings).forEach(l=>{if(l.media)l.media=l.media.filter(m=>m.local||!String(m.url).startsWith('blob:'))});
+  if(d.cur&&S.users[d.cur]){S.uid='p'+d.cur;S.me=S.users[d.cur]}}
+function localSave(){try{if(S.me)S.users[S.me.phone]=S.me;localStorage.setItem(LKEY,JSON.stringify({...S.data,users:S.users,cur:S.me?S.me.phone:null}))}catch(e){}}
+async function put(c,id,o,quiet){S.data[c][id]={...o,id};if(S.mode==='db'){try{await S.db.collection(c).doc(id).set({...o,id})}catch(e){toast('Could not save: '+(e.message||e))}}else localSave();if(!quiet)render()}
+async function del(c,id){delete S.data[c][id];if(S.mode==='db'){try{await S.db.collection(c).doc(id).delete()}catch(e){}}else localSave();render()}
+async function saveMe(){if(S.mode==='db'){try{await S.db.collection('data/users/'+S.uid).doc('profile').set(S.me)}catch(e){toast('Could not save profile')}}else localSave();render()}
+const cfg=()=>({...SAMPLE_CFG,...(S.data.config.main||{})});
+
+/* ---------- demo copy: keep uploaded photos and videos in this browser (IndexedDB) ---------- */
+const IDB={db:null,
+  open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{try{const r=indexedDB.open('manai-demo-media',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)}catch(e){rej(e)}})},
+  async op(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('m',mode),st=tx.objectStore('m');const r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})},
+  put(id,blob){return this.op('readwrite',s=>s.put(blob,id))},
+  get(id){return this.op('readonly',s=>s.get(id))},
+  del(id){return this.op('readwrite',s=>s.delete(id))},
+  clear(){return this.op('readwrite',s=>s.clear())}};
+async function idbHydrate(){
+  for(const l of Object.values(S.data.listings)){if(!l.media)continue;const keep=[];
+    for(const m of l.media){if(!m.local){keep.push(m);continue}
+      try{const b=await IDB.get(m.id);if(b){m.url=URL.createObjectURL(b);keep.push(m)}}catch(e){}}
+    l.media=keep;if(l.coverId&&!keep.some(m=>m.id===l.coverId))l.coverId=null}}
+function saveBlobFile(filename,data){
+  const type=/\.csv$/i.test(filename)?'text/csv':/\.json$/i.test(filename)?'application/json':/\.html?$/i.test(filename)?'text/html':'text/plain';
+  const blob=data instanceof Blob?data:new Blob([typeof data==='string'?'\ufeff'+data:data],{type:type+';charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+async function boot(){
+  let db=null,user=null;
+  try{if(window.claude&&claude.use){db=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),7000))]);if(db)user=await claude.use('user')}}catch(e){db=null}
+  if(db&&user){try{S.uid=String(await user.id())}catch(e){db=null}}
+  if(window.claude&&claude.use){claude.use('assets').then(a=>{S.assets=a;render()}).catch(()=>{});claude.use('downloads').then(x=>{S.dl=x}).catch(()=>{})}
+  if(!db){S.mode='local';localLoad();try{await idbHydrate()}catch(e){}render();return}
+  S.mode='db';S.db=db;
+  try{const p=await db.collection('data/users/'+S.uid).doc('profile').get();S.me=p.exists?{...p.data()}:null}catch(e){S.me=null}
+  for(const c of COLS){
+    db.collection(c).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>o[d.id]={...d.data(),id:d.id});S.data[c]=o;if(!$('#sheet').hidden&&document.activeElement&&$('#pane').contains(document.activeElement))return;render()},err=>toast('Sync error: '+(err.message||err)));
+  }
+  render();
+}
+
+/* ---------- tenants, subscriptions, entitlements ---------- */
+const coOf=()=>{if(!S.me)return null;return Object.values(S.data.companies).find(c=>c.ownerUid===S.uid||(c.members||[]).some(m=>m.phone===S.me.phone))||null};
+const coRole=c=>!c?null:c.ownerUid===S.uid?'admin':((c.members||[]).find(m=>m.phone===S.me.phone)||{}).role||null;
+const myTid=()=>{const c=coOf();return c?c.id:'u_'+S.uid};
+const myTName=()=>{const c=coOf();return c?c.name:S.me.name};
+const tidOf=L=>L.companyId||('u_'+L.sellerId);
+const tenantListings=tid=>Object.values(S.data.listings).filter(l=>tidOf(l)===tid&&l.status!=='rejected');
+function ent(tid){syncPricing();const s=S.data.subs[tid]||null,n=NOW();let plan=s?s.plan:'free',st='active',days=0,paid=false;
+  if(s){
+    if(s.status==='trialing'){if(n<=s.trialEnd){st='trialing';days=Math.ceil((s.trialEnd-n)/DAY)}else if(n<=s.trialEnd+ADDON.graceDays*DAY){st='past_due';days=Math.ceil((s.trialEnd+ADDON.graceDays*DAY-n)/DAY)}else st='readonly'}
+    else if(s.status==='cancelled'||(s.cancelAt&&n>s.periodEnd)){plan='free';st='active'}
+    else if(n<=s.periodEnd){st='active';paid=s.plan!=='free';days=Math.ceil((s.periodEnd-n)/DAY)}
+    else if(n<=s.periodEnd+ADDON.graceDays*DAY){st='past_due';days=Math.ceil((s.periodEnd+ADDON.graceDays*DAY-n)/DAY)}
+    else st='readonly'}
+  const P=PLANS[plan]||PLANS.free,used=s&&s.usagePeriod===monthKey()?(s.lookupsUsed||0):0,pack=(s&&s.packLookups)||0;
+  return {s,plan,P,st,days,paid,ro:st==='readonly',seats:P.seats+((s&&s.extraSeats)||0),used,pack,lookLeft:Math.max(0,P.look-used)+pack};}
+const SUBST={trialing:['Trial','warn'],active:['Active',''],past_due:['Payment overdue','bad'],readonly:['Read-only','bad']};
+function guard(tid){if(!ent(tid).ro)return true;toast('This account is read-only until the overdue payment is made.');S.view='billing';S.open=null;S.edit=null;close(true);render();return false}
+function upsell(msg){sheet(`<h2 style="margin-top:0">Plan limit reached</h2><p>${esc(msg)}</p><div class="row"><button class="btn" data-act="gobilling">See plans</button><button class="btn plain" data-act="close">Not now</button></div>`)}
+const isFeat=L=>L.tier==='featured'||(L.boostUntil||0)>NOW();
+
+/* ---------- plot geometry ---------- */
+function geo(L){
+  const out=[];const blocks=Math.ceil(L.rows/2);
+  for(let r=0;r<L.rows;r++)for(let c=0;c<L.cols;c++){
+    const b=Math.floor(r/2),y=L.road+b*(2*L.d+L.road)+(r%2)*L.d,x=L.road+c*L.w,no=r*L.cols+c+1;
+    const face=r%2===0?'North':'South';const side=c===0?'West':c===L.cols-1?'East':'';
+    const corner=!!side;const area=L.w*L.d;const price=area*L.rate*(corner?1.05:1);
+    const vastu={North:82,South:58}[face]+(side==='East'?12:side==='West'?-2:0);
+    out.push({no,r,c,x,y,face,side,corner,area,price,vastu:Math.min(98,vastu),facing:face+(corner?' + '+side+' corner':'')});
+  }
+  return {plots:out,W:2*L.road+L.cols*L.w,H:blocks*L.road+L.rows*L.d+L.road};
+}
+function pstat(L,p){const s=(L.plots||'')[p.no-1]||'A';if(s==='S')return'S';if(s==='B')return'B';const h=S.data.holds[L.id+'__'+p.no];if(h&&h.until>NOW())return'R';return'A'}
+const SC={A:'var(--av)',R:'var(--rs)',S:'var(--sd)',B:'var(--bk)'},SN={A:'Available',R:'Reserved',S:'Sold',B:'Blocked'};
+const paused=L=>NOW()-(L.lastConfirmed||0)>14*DAY;
+
+function layoutSVG(L,sel,heat){
+  const g=geo(L),k=0.45,t=0.62,tx=(x,y)=>x+y*k,ty=y=>y*t;
+  const vw=g.W+g.H*k+20,vh=g.H*t+60;
+  const P=(pts)=>pts.map(([x,y])=>x.toFixed(1)+','+y.toFixed(1)).join(' ');
+  let taps={};if(heat){Object.values(S.data.taps).filter(d=>d.listingId===L.id).forEach(d=>Object.entries(d.counts||{}).forEach(([n,v])=>taps[n]=(taps[n]||0)+v))}
+  const maxT=Math.max(1,...Object.values(taps));
+  let s=`<svg viewBox="-10 -34 ${vw.toFixed(0)} ${vh.toFixed(0)}" role="img" aria-label="Layout map of ${esc(L.title)}"><defs><linearGradient id="sky" x1="0" x2="1"><stop offset="0" stop-color="#6a3df0"/><stop offset=".4" stop-color="#d6339b"/><stop offset=".75" stop-color="#ff7a2f"/><stop offset="1" stop-color="#ffc23d"/></linearGradient></defs>`;
+  s+=`<polygon points="${P([[tx(0,0),ty(0)],[tx(g.W,0),ty(0)],[tx(g.W,g.H),ty(g.H)],[tx(0,g.H),ty(g.H)]])}" style="fill:light-dark(#d9d6e4,#2c2840)"/>`;
+  s+=`<path d="M${tx(g.W,0)} -14 L${tx(0,0)+20} -14" stroke="url(#sky)" stroke-width="4" stroke-linecap="round"/><text x="${tx(g.W,0)}" y="-20" text-anchor="end" font-size="${Math.max(9,vw/60)}" fill="currentColor" opacity=".7">Morning sun (east) → evening (west)</text>`;
+  s+=`<text x="${tx(0,0)+4}" y="-20" font-size="${Math.max(10,vw/50)}" font-weight="700" fill="currentColor">N ↑</text>`;
+  const h0=ptOf(L)==='plots'?6:14,h1=ptOf(L)==='plots'?18:26,rs=[...g.plots].sort((a,b)=>a.y-b.y||a.x-b.x);
+  for(const p of rs){const st=pstat(L,p),on=sel===p.no,h=on?h1:h0;
+    const x0=p.x+1.5,x1=p.x+L.w-1.5,y0=p.y+1.5,y1=p.y+L.d-1.5;
+    let fill=SC[st];if(heat){const v=(taps[p.no]||0)/maxT;fill=`color-mix(in srgb,#d6339b ${Math.round(8+v*92)}%,#f4f1fb)`}
+    const top=[[tx(x0,y0),ty(y0)-h],[tx(x1,y0),ty(y0)-h],[tx(x1,y1),ty(y1)-h],[tx(x0,y1),ty(y1)-h]];
+    const front=[[tx(x0,y1),ty(y1)-h],[tx(x1,y1),ty(y1)-h],[tx(x1,y1),ty(y1)],[tx(x0,y1),ty(y1)]];
+    const right=[[tx(x1,y0),ty(y0)-h],[tx(x1,y1),ty(y1)-h],[tx(x1,y1),ty(y1)],[tx(x1,y0),ty(y0)]];
+    const cx=tx((x0+x1)/2,(y0+y1)/2),cy=ty((y0+y1)/2)-h;
+    s+=`<g class="plot" data-plot="${p.no}" role="button" tabindex="0" aria-label="Plot ${p.no}, ${SN[st]}"><polygon points="${P(front)}" style="fill:${fill};filter:brightness(.72)"/><polygon points="${P(right)}" style="fill:${fill};filter:brightness(.82)"/><polygon points="${P(top)}" style="fill:${fill}" stroke="${on?'#fff':'#0002'}" stroke-width="${on?2.5:.8}"/>`;
+    if(L.w>=14)s+=`<text x="${cx.toFixed(1)}" y="${(cy+L.d*t*.12).toFixed(1)}" text-anchor="middle" font-size="${Math.min(L.w,L.d)*.36}" font-weight="700" fill="#fff" pointer-events="none">${heat?(taps[p.no]||0):p.no}</text>`;
+    s+='</g>';
+  }
+  s+=`<text x="${tx(g.W/2,g.H)}" y="${ty(g.H)+22}" text-anchor="middle" font-size="${Math.max(10,vw/55)}" fill="currentColor" opacity=".75">Roads ${L.road} ft wide · plots ${L.w}×${L.d} ft</text></svg>`;
+  return s;
+}
+function coverSVG(L){if(!isGrid(L)){const ap=ptOf(L)==='apartment';return `<svg viewBox="0 0 280 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="c${esc(L.id)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a3df0"/><stop offset=".45" stop-color="#d6339b"/><stop offset=".8" stop-color="#ff7a2f"/><stop offset="1" stop-color="#ffc23d"/></linearGradient></defs><rect width="280" height="150" fill="url(#c${esc(L.id)})"/><circle cx="240" cy="26" r="16" fill="#fff" opacity=".85"/>${ap?'<rect x="60" y="30" width="60" height="120" fill="#ffffffcc"/><rect x="135" y="50" width="60" height="100" fill="#ffffff99"/>'+[...Array(8)].map((_,i)=>`<rect x="68" y="${38+i*13}" width="44" height="6" fill="#6a3df055"/>`).join(''):'<polygon points="90,80 140,45 190,80" fill="#fff"/><rect x="100" y="80" width="80" height="60" fill="#ffffffcc"/><rect x="130" y="105" width="20" height="35" fill="#d6339b"/>'}</svg>`}const g=geo(L);let cells='';const n=Math.min(g.plots.length,40);
+  for(let i=0;i<n;i++){const p=g.plots[i],x=10+(p.c/L.cols)*200+p.r*8,y=60+(p.r/L.rows)*70;cells+=`<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${(190/L.cols).toFixed(1)}" height="${(62/L.rows).toFixed(1)}" rx="2" fill="${SC[pstat(L,p)]}" opacity=".95"/>`}
+  return `<svg viewBox="0 0 280 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="c${esc(L.id)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a3df0"/><stop offset=".45" stop-color="#d6339b"/><stop offset=".8" stop-color="#ff7a2f"/><stop offset="1" stop-color="#ffc23d"/></linearGradient></defs><rect width="280" height="150" fill="url(#c${esc(L.id)})"/><circle cx="240" cy="26" r="16" fill="#fff" opacity=".85"/><polygon points="0,150 280,150 280,110 0,128" fill="#ffffff2a"/>${cells}</svg>`}
+
+/* ---------- helpers ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,3400)}
+function sheet(html){$('#pane').innerHTML='<div class="grab"></div>'+html;$('#sheet').hidden=false}
+function close(silent){$('#sheet').hidden=true;S.co=null;if(S.sel){S.sel=null;if(!silent)render()}}
+const passOk=()=>!!(S.me&&S.me.pass&&S.me.pass.until>NOW()&&S.me.pass.left>0);
+const unlocked=L=>!!(S.me&&(S.me.unlocked||[]).includes(L.id))||(S.me&&(S.me.role==='admin'||canPlots(L)));
+const TEAM={admin:'Company admin',sales:'Sales executive',marketing:'Marketing manager'};
+const canEdit=L=>{if(L.sellerId===S.uid)return true;const c=coOf();return !!(c&&L.companyId===c.id&&['admin','marketing'].includes(coRole(c)))};
+const canPlots=L=>{if(L.sellerId===S.uid)return true;const c=coOf();return !!(c&&L.companyId===c.id&&coRole(c))};
+const coOk=L=>{const c=L.companyId&&S.data.companies[L.companyId];return !!(c&&c.status==='approved')};
+const verified=()=>!!(S.me&&S.me.verified);
+function minMax(L){const g=units(L).filter(p=>pstat(L,p)==='A');if(!g.length)return null;const pr=g.map(p=>p.price);return [Math.min(...pr),Math.max(...pr),g.length]}
+function landing(L,p){const c=cfg(),t=ptOf(L),area=p.landArea||p.area||0,park=t==='apartment'&&L.parking==='Covered'?(+L.parkPrice||0):0,price=p.price+park;const base=Math.max(price,area*(L.gv||0));const stamp=base*c.stamp/100,reg=base*c.reg/100;let gstR=0;if(t!=='plots'&&L.cstatus==='Under construction')gstR=(price<=4500000&&(p.carpet||p.builtUp||9999)<=645)?+c.gstAff:+c.gstUC;const gst=price*gstR/100;return {base,stamp,reg,legal:+c.legal,park,price,gstR,gst,total:price+stamp+reg+gst+(+c.legal)}}
+function lead(L,kind,extra={}){const id=rid('ld');return put('leads',id,{listingId:L.id,listingTitle:L.title,sellerId:L.sellerId,companyId:L.companyId||'',buyerId:S.uid,buyerName:S.me.name,buyerPhone:S.me.phone.slice(0,2)+'XXX XX'+S.me.phone.slice(-3),kind,stage:'New',at:NOW(),...extra})}
+function audit(L,what,extra={}){return put('audit',rid('au'),{tenantId:tidOf(L),listingId:L.id,listingTitle:L.title,what,by:S.uid,byName:S.me.name,at:NOW(),...extra},true)}
+/* ---------- photos and videos ---------- */
+const IMG_T=['image/jpeg','image/png','image/webp','image/gif'],VID_T=['video/mp4','video/webm'];
+const mediaOf=L=>(L.media||[]).filter(m=>m&&m.url);
+const photosOf=L=>mediaOf(L).filter(m=>m.kind==='image'),videosOf=L=>mediaOf(L).filter(m=>m.kind==='video');
+const photosOfIdx=(L,i)=>i;
+const coverOf=L=>{const ph=photosOf(L);return ph.find(m=>m.id===L.coverId)||ph[0]||null};
+const safeUrl=u=>{u=String(u||'');return /^(https:\/\/|\/_blob\/|blob:)/.test(u)?u:''};
+function mediaTag(m,cls=''){const u=esc(safeUrl(m.url));return m.kind==='video'?`<video src="${u}" ${cls} preload="metadata" playsinline controls></video>`:`<img src="${u}" alt="${esc(m.name||'Listing photo')}" loading="lazy" ${cls}>`}
+async function uploadMedia(L,files){const tid=tidOf(L);if(!guard(tid))return;const e=ent(tid);
+  let cur=S.data.listings[L.id],ph=photosOf(cur).length,vd=videosOf(cur).length,done=0,skipped=[];
+  const list=[...files];const note=$('#upnote');
+  for(const f of list){
+    const isImg=IMG_T.includes(f.type),isVid=VID_T.includes(f.type);
+    if(!isImg&&!isVid){skipped.push(f.name+': use JPG, PNG, WebP, GIF, MP4 or WebM');continue}
+    const maxMB=isImg?ADDON.maxPhotoMB:ADDON.maxVideoMB;if(f.size>maxMB*1048576){skipped.push(`${f.name}: over ${maxMB} MB`);continue}
+    if(isImg&&ph>=e.P.photos){skipped.push(`${f.name}: ${e.P.n} allows ${e.P.photos} photos per listing`);continue}
+    if(isVid&&vd>=e.P.videos){skipped.push(`${f.name}: ${e.P.videos?e.P.n+' allows '+e.P.videos+' videos per listing':'video needs Developer Growth or above'}`);continue}
+    if(note)note.textContent=`Uploading ${done+1} of ${list.length}: ${f.name}…`;
+    let item;
+    try{
+      if(S.assets){const r=await S.assets.upload(f);item={id:r.id,url:r.url||('/_blob/'+r.id),size:r.sizeBytes,type:r.contentType}}
+      else{const mid=rid('m');try{await IDB.put(mid,f)}catch(e){}item={id:mid,url:URL.createObjectURL(f),size:f.size,type:f.type,local:true}}
+    }catch(err){skipped.push(`${f.name}: ${err&&err.message||'upload failed'}`);continue}
+    item={...item,kind:isImg?'image':'video',name:f.name.slice(0,80),by:S.uid,at:NOW()};
+    cur=S.data.listings[L.id];await put('listings',L.id,{...cur,media:[...(cur.media||[]),item]},true);
+    isImg?ph++:vd++;done++;
+  }
+  if(done)await audit(S.data.listings[L.id],`${done} file${done===1?'':'s'} uploaded`);
+  render();
+  if(skipped.length)sheet(`<h2 style="margin-top:0">${done?done+' uploaded, ':''}${skipped.length} skipped</h2><ul class="small">${skipped.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>${skipped.some(s=>/allows|needs/.test(s))?'<button class="btn" data-act="gobilling">See plans</button> ':''}<button class="btn plain" data-act="close">Close</button>`);
+  else if(done)toast(`${done} file${done===1?'':'s'} uploaded`);
+}
+async function removeMedia(lid,mid){const L=S.data.listings[lid];if(!L)return;if(S.me.role!=='admin'&&!guard(tidOf(L)))return;const m=(L.media||[]).find(x=>x.id===mid);
+  await put('listings',lid,{...L,media:(L.media||[]).filter(x=>x.id!==mid),coverId:L.coverId===mid?null:L.coverId||null},true);
+  if(m&&!m.local&&S.assets){try{await S.assets.delete(mid)}catch(e){}}
+  if(m&&m.local){try{URL.revokeObjectURL(m.url)}catch(e){}try{await IDB.del(m.id)}catch(e){}}
+  await audit(L,`${m&&m.kind==='video'?'Video':'Photo'} removed${S.me.role==='admin'&&!canEdit(L)?' by platform admin':''}`);render();toast('Removed')}
+function lightbox(L,i){const ms=mediaOf(L);if(!ms.length)return;i=(i+ms.length)%ms.length;const m=ms[i];S.lb={lid:L.id,i};
+  sheet(`<div class="lb">${mediaTag(m,m.kind==='video'?'autoplay':'')}</div><div class="row" style="justify-content:space-between;margin-top:10px"><span class="small mut">${i+1} of ${ms.length} · ${esc(m.name||'')}</span><div class="row">${ms.length>1?'<button class="btn plain sm" data-act="lbprev" aria-label="Previous">← Prev</button><button class="btn plain sm" data-act="lbnext" aria-label="Next">Next →</button>':''}<button class="btn sm" data-act="close">Close</button></div></div>`)}
+function mediaManager(L){const e=ent(tidOf(L)),ms=mediaOf(L),cov=coverOf(L);
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3>Photos and videos</h3><span class="small mut">${photosOf(L).length} / ${lim(e.P.photos)} photos · ${videosOf(L).length} / ${lim(e.P.videos)} videos</span></div>
+  <div class="drop"><label for="up-media" style="margin:0">Add photos or videos</label><input id="up-media" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" data-lid="${esc(L.id)}"><div class="note" id="upnote">JPG, PNG, WebP or GIF up to ${ADDON.maxPhotoMB} MB; MP4 or WebM up to ${ADDON.maxVideoMB} MB.${S.assets?'':' Offline test mode: files stay only until you reload.'}</div></div>
+  ${ms.length?`<div class="mgrid">${ms.map(m=>`<figure>${mediaTag(m)}<figcaption>${m.kind==='image'?(cov&&cov.id===m.id?'<span class="badge">Cover</span>':`<button class="btn plain" data-cover="${esc(m.id)}">Make cover</button>`):'<span class="badge warn">Video</span>'}<button class="btn plain" data-rmmedia="${esc(m.id)}" data-lid="${esc(L.id)}">Remove</button></figcaption></figure>`).join('')}</div>`:'<p class="small mut">No photos yet. Listings with photos get far more unlocks.</p>'}</div>`}
+async function saveFile(filename,data,title){
+  if(S.dl){try{await S.dl.save({filename,data});return}catch(err){if(err&&err.code==='declined')return;if(err&&err.code==='rate_limited'){toast('A save is already waiting for you to confirm.');return}}}
+  try{saveBlobFile(filename,data);toast('Downloaded '+filename);return}catch(e){}
+  download(title,typeof data==='string'?data:'');
+}
+function invoiceHTML(i){return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Manai demo — Chennai plots and homes</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;color:#17142a}table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid #ddd}td:last-child{text-align:right}tr.t td{font-weight:700;border-top:2px solid #17142a;border-bottom:0}</style></head><body><h1>Tax invoice</h1><p><b>Manai</b>, Chennai, Tamil Nadu</p><p>${esc(i.no)} · ${fdate(i.date)}</p><p><b>Billed to:</b> ${esc(i.billTo)}${i.gstin?' · GSTIN '+esc(i.gstin):''}</p><table>${i.lines.map(l=>`<tr><td>${esc(l.desc)}</td><td>${inr(l.amt)}</td></tr>`).join('')}<tr><td>CGST</td><td>${inr(i.gst/2)}</td></tr><tr><td>SGST</td><td>${inr(i.gst/2)}</td></tr><tr class="t"><td>Total paid</td><td>${inr(i.total)}</td></tr></table><p>Paid by ${esc(i.method)} · ${esc(i.status)}</p></body></html>`}
+function download(name,text){sheet(`<h2 style="margin-top:0">${esc(name)}</h2><p class="small mut">Copy this and paste it into a spreadsheet or file.</p><textarea id="exp" rows="10" readonly style="font-size:13px">${esc(text)}</textarea><div class="row" style="margin-top:10px"><button class="btn" data-act="copyexp">Copy</button><button class="btn plain" data-act="close">Close</button></div>`)}
+const csvCell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function meter(label,used,max){const pct=max>=999?Math.min(100,used/50*100):max?Math.min(100,used/max*100):100;return `<div><div class="row small" style="justify-content:space-between"><span>${esc(label)}</span><b>${used} / ${lim(max)}</b></div><div class="meter ${max<999&&used>=max?'full':''}"><span style="width:${pct.toFixed(0)}%"></span></div></div>`}
+
+/* ---------- checkout + invoices ---------- */
+function fyNo(){const d=new Date(),fy=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return `MAN/${String(fy).slice(2)}-${String(fy+1).slice(2)}/`}
+function checkout(o){/* o: {title,lines:[{desc,amt}],tid,tname,gstin,buyer,after} */
+  S.co=o;const sub=o.lines.reduce((a,l)=>a+l.amt,0),gst=Math.round(Math.max(0,sub)*GST);o.sub=sub;o.gst=gst;o.total=Math.max(0,sub)+gst;
+  sheet(`<h2 style="margin-top:0">${esc(o.title)}</h2><table class="cost">${o.lines.map(l=>`<tr><td>${esc(l.desc)}</td><td>${inr(l.amt)}</td></tr>`).join('')}<tr><td>GST ${ADDON.gst}%</td><td>${inr(gst)}</td></tr><tr class="tot"><td>Total</td><td>${inr(o.total)}</td></tr></table>
+  <label for="pm">Pay with</label><select id="pm"><option>UPI</option><option>Debit / credit card</option><option>Net banking</option></select>
+  <div class="row" style="margin-top:14px"><button class="btn" data-act="pay">Pay ${inr(o.total)}</button><button class="btn plain" data-act="payfail">Simulate a failed payment</button><button class="btn plain" data-act="close">Cancel</button></div>
+  <p class="note">Test mode: no money moves. In production this opens Razorpay Checkout and the subscription renews automatically.</p>`)}
+async function payNow(fail){const o=S.co;if(!o)return;const method=($('#pm')||{}).value||'UPI';
+  if(fail){sheet(`<h2 style="margin-top:0">Payment failed</h2><p>Nothing was charged. Your bank or UPI app declined the payment.</p><div class="row"><button class="btn" data-act="retry">Try again</button><button class="btn plain" data-act="close">Close</button></div>`);S.co=o;return}
+  sheet('<h2 style="margin-top:0">Processing payment…</h2><p class="mut">Confirming with the payment gateway.</p>');
+  const n=Object.keys(S.data.invoices).length+((S.me.payments||[]).length)+1,no=fyNo()+String(n).padStart(5,'0');
+  const inv={no,date:NOW(),billTo:o.tname,gstin:o.gstin||'',lines:o.lines,subtotal:o.sub,gst:o.gst,total:o.total,method,status:'Paid',tenantId:o.tid};
+  if(o.buyer){S.me.payments=[inv,...(S.me.payments||[])];await o.after();await saveMe()}
+  else{await put('invoices',rid('inv'),inv,true);await o.after()}
+  S.co=null;showInvoice(inv,true);
+}
+function showInvoice(inv,fresh){S.inv=inv;sheet(`${fresh?'<p class="badge noprint">Payment successful</p>':''}<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="margin:6px 0 0">Tax invoice</h2><div class="small mut">${esc(inv.no)} · ${fdate(inv.date)}</div></div><div style="text-align:right"><b>Manai</b><div class="small mut">Chennai, Tamil Nadu</div></div></div>
+  <p class="small" style="margin:12px 0"><b>Billed to:</b> ${esc(inv.billTo)}${inv.gstin?' · GSTIN '+esc(inv.gstin):''}</p>
+  <table class="cost">${inv.lines.map(l=>`<tr><td>${esc(l.desc)}</td><td>${inr(l.amt)}</td></tr>`).join('')}<tr><td>CGST</td><td>${inr(inv.gst/2)}</td></tr><tr><td>SGST</td><td>${inr(inv.gst/2)}</td></tr><tr class="tot"><td>Total paid</td><td>${inr(inv.total)}</td></tr></table>
+  <p class="small mut">Paid by ${esc(inv.method)} · ${esc(inv.status)}</p>
+  <div class="row noprint"><button class="btn ghost" data-act="dlinv">Download invoice</button><button class="btn plain" data-act="copyinv">Copy as text</button><button class="btn plain" data-act="close">Close</button></div>`)}
+
+/* ---------- plan changes ---------- */
+function choosePlan(plan,cycle){const tid=myTid();if(!S.me)return;const e=ent(tid),s=e.s,P=PLANS[plan],c=coOf();
+  if(plan==='enterprise'){put('requests',rid('rq'),{tenantId:tid,name:myTName(),phone:S.me.phone,kind:'Enterprise enquiry',at:NOW(),status:'Open'});toast('Request sent. Manai sales will call you within one working day.');return}
+  if(plan==='free'){if(!s||e.plan==='free'){toast('You are already on Owner Free.');return}
+    if(!e.paid){put('subs',tid,{...s,plan:'free',status:'active',cancelAt:false,nextPlan:null,periodStart:NOW(),periodEnd:NOW()+3650*DAY});toast('Moved to Owner Free.');return}
+    put('subs',tid,{...s,cancelAt:true});toast('Subscription cancels on '+fdate(s.periodEnd)+'. You keep '+PLANS[s.plan].n+' until then.');return}
+  const price=cycle==='y'?P.y:P.m;
+  if(e.paid&&s.plan===plan&&s.cycle===cycle&&!s.cancelAt&&!s.nextPlan){toast('That is your current plan.');return}
+  if(e.paid&&s.plan===plan&&s.cycle===cycle){put('subs',tid,{...s,cancelAt:false,nextPlan:null});toast('Scheduled change removed.');return}
+  const curPrice=e.paid?(s.amount??(s.cycle==='y'?PLANS[s.plan].y:PLANS[s.plan].m)):0;
+  const curMonthly=e.paid?(s.cycle==='y'?PLANS[s.plan].y/12:PLANS[s.plan].m):0,newMonthly=cycle==='y'?P.y/12:P.m;
+  if(e.paid&&newMonthly<curMonthly){
+    if(tenantListings(tid).length>P.list){upsell(`${P.n} allows ${P.list} live ${P.list===1?'listing':'projects'}. Remove some before you downgrade.`);return}
+    put('subs',tid,{...s,nextPlan:plan,nextCycle:cycle,cancelAt:false});toast(`You move to ${P.n} on ${fdate(s.periodEnd)}.`);return}
+  const credit=e.paid?Math.round(curPrice*Math.max(0,s.periodEnd-NOW())/(s.periodEnd-s.periodStart)):0;
+  const len=cycle==='y'?365:30,end=NOW()+len*DAY;
+  const lines=[{desc:`${P.n}, ${cycle==='y'?'yearly':'monthly'} (${fdate(NOW())} – ${fdate(end)})`,amt:price}];
+  if(credit>0)lines.push({desc:`Credit for unused ${PLANS[s.plan].n} time`,amt:-Math.min(credit,price)});
+  checkout({title:'Subscribe to '+P.n,lines,tid,tname:myTName(),gstin:c?c.gstin:'',after:()=>put('subs',tid,{...(s||{}),tenantId:tid,name:myTName(),plan,cycle,amount:price,status:'active',periodStart:NOW(),periodEnd:end,trialEnd:null,cancelAt:false,nextPlan:null,nextCycle:null,extraSeats:(s&&s.extraSeats)||0,packLookups:(s&&s.packLookups)||0,lookupsUsed:(s&&s.usagePeriod===monthKey()&&s.lookupsUsed)||0,usagePeriod:monthKey(),createdAt:(s&&s.createdAt)||NOW()})});
+}
+function renew(){const tid=myTid(),e=ent(tid),s=e.s;if(!s)return;
+  if(s.status==='trialing'){toast('Pick a plan below to continue after your trial.');return}
+  const plan=s.nextPlan||s.plan,cycle=s.nextCycle||s.cycle||'m',P=PLANS[plan],price=cycle==='y'?P.y:P.m,end=NOW()+(cycle==='y'?365:30)*DAY;const c=coOf();
+  checkout({title:'Renew '+P.n,lines:[{desc:`${P.n}, ${cycle==='y'?'yearly':'monthly'} renewal (${fdate(NOW())} – ${fdate(end)})`,amt:price}],tid,tname:myTName(),gstin:c?c.gstin:'',after:()=>put('subs',tid,{...s,plan,cycle,amount:price,status:'active',periodStart:NOW(),periodEnd:end,nextPlan:null,nextCycle:null,cancelAt:false})});
+}
+
+/* ---------- views ---------- */
+function banner(){const b=$('#banner');if(!S.me||!SELLER(S.me.role)&&!coOf()){b.innerHTML='';return}
+  const e=ent(myTid());let h='';
+  if(e.st==='trialing')h=`<div class="card info"><span><b>${esc(e.P.n)} trial:</b> ${e.days} day${e.days===1?'':'s'} left. Choose a plan to keep your projects live after the trial.</span><button class="btn sm" data-act="gobilling">Choose a plan</button></div>`;
+  else if(e.st==='past_due')h=`<div class="card warn"><span><b>Payment overdue.</b> ${e.days} day${e.days===1?'':'s'} of grace left, then the account becomes read-only.</span><button class="btn sm" data-act="gobilling">Pay now</button></div>`;
+  else if(e.st==='readonly')h=`<div class="card bad"><span><b>Account is read-only.</b> Listings stay visible, but nothing can be changed until payment is made.</span><button class="btn sm" data-act="gobilling">Pay now</button></div>`;
+  b.className=h?'alert':'';b.innerHTML=h;
+}
+function render(){syncPricing();
+  const v=$('#view'),c=$('#credits');
+  if(!S.me){$('#tabs').hidden=true;c.hidden=true;$('#banner').innerHTML='';v.innerHTML=loginView();return}
+  c.hidden=false;c.textContent=passOk()?`Pass · ${S.me.pass.left} unlocks`:(S.me.credits||0)+' credits';
+  const tabs=[['browse','Browse','M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z']];
+  const co=coOf(),bill=['billing','Billing','M3 6h18v12H3zM3 10h18M7 15h4'];
+  if(S.me.role==='developer'||co)tabs.push(['company','Company','M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 10h1M14 10h1M9 14h1M14 14h1'],['leads','Leads','M4 6h16M4 12h10M4 18h7']);
+  else if(SELLER(S.me.role))tabs.push(['sell','Listings','M4 5h16v4H4zM4 11h10v8H4zM16 11h4v8h-4z'],['leads','Leads','M4 6h16M4 12h10M4 18h7']);
+  if((SELLER(S.me.role)||co)&&(!co||coRole(co)==='admin'))tabs.push(bill);
+  if(S.me.role==='admin')tabs.push(['admin','Admin','M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z']);
+  tabs.push(['account','Account','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0']);
+  if(!tabs.find(t=>t[0]===S.view))S.view='browse';
+  const tb=$('#tabs');tb.hidden=false;tb.innerHTML=tabs.map(([k,n,d])=>`<button data-tab="${k}" ${S.view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/></svg>${n}</button>`).join('');
+  banner();
+  if(S.open&&S.data.listings[S.open]){v.innerHTML=detailView(S.data.listings[S.open]);return}
+  v.innerHTML={browse:browseView,company:companyView,sell:sellView,leads:leadsView,admin:adminView,account:accountView,billing:billingView}[S.view]();
+}
+
+function loginView(){const L=S.login;
+  if(L.step===1)return `<div class="hero"><h1>Find your plot, tap by tap</h1><p>Plots, apartments, villas, gated communities and houses around Chennai, with live availability and full landing cost. Developers and agents: run your sales from one console.</p></div>
+  <form class="card" id="f-phone"><h2 style="margin-top:0">Sign in with your mobile</h2><label for="ph">Mobile number</label><div class="row"><span class="chip" style="background:var(--bg)">+91</span><input id="ph" inputmode="numeric" maxlength="10" placeholder="10-digit number" style="flex:1" value="${esc(L.phone)}" required></div><p class="note">We'll send a one-time code by SMS (WhatsApp if SMS fails).</p><button class="btn" style="width:100%">Send OTP</button></form>
+  <p class="note" style="margin-top:12px"><b>Demo copy.</b> Everything you do is saved in this browser only. Each mobile number is a separate account, so you can try buyer, seller and admin side by side. Payments, SMS codes and calls are simulated.</p><p style="text-align:center"><button type="button" class="btn plain sm" data-act="resetdemo">Reset demo data</button></p>`;
+  if(L.step===2)return `<form class="card" id="f-otp"><h2 style="margin-top:0">Enter the code</h2><p class="mut small">Sent to +91 ${esc(L.phone)}. <b>Test mode:</b> no SMS is sent — your code is <b>${esc(L.otp)}</b>.</p><label for="otp">6-digit OTP</label><input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required><button class="btn" style="width:100%;margin-top:12px">Verify</button><button type="button" class="btn plain" data-act="back-login" style="width:100%;margin-top:8px">Change number</button></form>`;
+  return `<form class="card" id="f-prof"><h2 style="margin-top:0">Tell us about you</h2><label for="nm">Your name or company name</label><input id="nm" required maxlength="60"><label for="rl">I am a…</label><select id="rl">${Object.entries(ROLES).map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('')}</select><p class="note">Developers register a company and get a ${ADDON.trialDays}-day Developer Growth trial. Agents get a ${ADDON.trialDays}-day Agent Starter trial. Owners list one plot free. Platform admin is included so you can try moderation and the MRR dashboard.</p><button class="btn" style="width:100%;margin-top:8px">Continue</button></form>`;
+}
+
+/* ---------- property types ---------- */
+const PT={plots:{n:'Plot layout',one:'Plot',many:'plots',d:'DTCP/CMDA plotted layout, sold plot by plot'},apartment:{n:'Apartment project',one:'Flat',many:'flats',d:'Towers of flats, sold flat by flat'},villa:{n:'Villa project',one:'Villa',many:'villas',d:'Independent villas built on their own plots'},gated:{n:'Gated community',one:'Home',many:'homes',d:'Villas or row houses inside a gated campus with shared amenities'},house:{n:'Individual house',one:'House',many:'houses',d:'One independent house, new or resale'}};
+const ptOf=L=>PT[L.ptype]?L.ptype:'plots';
+const isGrid=L=>['plots','villa','gated'].includes(ptOf(L));
+const AMEN=['Clubhouse','Swimming pool','Gym','Children\'s play area','24×7 security','CCTV','Power backup','Lifts','Jogging track','Indoor games','Party hall','Landscaped garden','Rainwater harvesting','Sewage treatment plant','Visitor parking','EV charging'];
+const FURN=['Unfurnished','Semi-furnished','Fully furnished'],FACE=['East','North','West','South','North-East','North-West','South-East','South-West'];
+const tower=i=>String.fromCharCode(65+i);
+const fmon=s=>{const m=/^(\d{4})-(\d{2})$/.exec(String(s||''));return m?new Date(+m[1],+m[2]-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'}):esc(s||'')};const rs=v=>'₹'+(+v).toLocaleString('en-IN',{maximumFractionDigits:2});
+const sq=v=>+v?(+v).toLocaleString('en-IN')+' sq ft':'—';
+function units(L){const t=ptOf(L);
+  if(t==='plots')return geo(L).plots.map(p=>({...p,label:'Plot '+p.no}));
+  if(t==='villa'||t==='gated'){const ty=(L.unitTypes||[]).length?L.unitTypes:[{name:'3 BHK villa',bhk:3,builtUp:1800,bath:3,floors:'G+1',price:9000000}];
+    return geo(L).plots.map(p=>{const u=ty[p.c%ty.length];return {...p,type:u,label:(t==='villa'?'Villa ':'Home ')+p.no,bhk:+u.bhk,builtUp:+u.builtUp,landArea:p.area,area:+u.builtUp,price:Math.round(+u.price*(p.corner?1.03:1))}})}
+  if(t==='apartment'){const ty=(L.unitTypes||[]).length?L.unitTypes:[{name:'2 BHK',bhk:2,carpet:900,sba:1200,bath:2,balcony:1,facing:'East'}];const out=[];let no=0;
+    for(let tw=0;tw<(+L.towers||1);tw++)for(let fl=1;fl<=(+L.floors||1);fl++)for(let u=0;u<(+L.perFloor||1);u++){no++;const y=ty[u%ty.length];
+      out.push({no,tw,fl,u,type:y,label:`${tower(tw)}-${fl}${String(u+1).padStart(2,'0')}`,bhk:+y.bhk,carpet:+y.carpet,area:+y.sba,price:Math.round(+y.sba*((+L.rate||0)+(+L.floorRise||0)*(fl-1))),facing:y.facing||'—'})}
+    return out}
+  return [{no:1,label:'House',bhk:+L.bhk,builtUp:+L.builtUp,area:+L.builtUp,landArea:(+L.w||0)*(+L.d||0),price:+L.price||0,facing:L.facing||'—'}];
+}
+const unitLabel=(L,no)=>{const u=units(L)[no-1];return u?u.label:'Unit '+no};
+const bhks=L=>[...new Set(units(L).map(u=>u.bhk).filter(Boolean))].sort((a,b)=>a-b);
+function sizeRange(L){const a=[...new Set((L.unitTypes||[]).map(u=>+(ptOf(L)==='apartment'?u.sba:u.builtUp)).filter(Boolean))].sort((x,y)=>x-y);return a.length?(a.length>1?a[0].toLocaleString('en-IN')+'–'+a[a.length-1].toLocaleString('en-IN'):a[0].toLocaleString('en-IN'))+' sq ft':''}
+function summary(L,m){const t=ptOf(L),b=bhks(L);
+  if(t==='plots')return `${m?m[2]+' plots available · ':''}${L.w}×${L.d} ft plots`;
+  if(t==='house')return `${L.bhk} BHK · ${sq(L.builtUp)} built-up · ${sq(L.w*L.d)} land · ${esc(L.cstatus||'')}`;
+  return `${b.join(', ')} BHK ${t==='apartment'?'flats':'homes'} · ${sizeRange(L)}${m?' · '+m[2]+' available':''}`;
+}
+function mapFor(L){const t=ptOf(L);return t==='apartment'?stackSVG(L,S.sel,S.heat):t==='house'?houseSVG(L):layoutSVG(L,S.sel,S.heat)}
+function stackSVG(L,sel,heat){const us=units(L),T=+L.towers||1,F=+L.floors||1,U=+L.perFloor||1,cw=44,ch=22,gap=30,lw=30,tw=U*cw,W=lw+T*(tw+gap),H=F*ch+70;
+  let taps={};if(heat){Object.values(S.data.taps).filter(d=>d.listingId===L.id).forEach(d=>Object.entries(d.counts||{}).forEach(([n,v])=>taps[n]=(taps[n]||0)+v))}const maxT=Math.max(1,...Object.values(taps));
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Floor-by-floor chart of ${esc(L.title)}">`;
+  for(let t=0;t<T;t++){const x0=lw+t*(tw+gap);s+=`<text x="${x0+tw/2}" y="16" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">Tower ${tower(t)}</text><rect x="${x0-4}" y="24" width="${tw+8}" height="${F*ch+8}" rx="6" style="fill:light-dark(#d9d6e4,#2c2840)"/><rect x="${x0+tw/2-14}" y="${28+F*ch}" width="28" height="10" rx="2" style="fill:light-dark(#b9b4cc,#463f63)"/>`}
+  for(let f=1;f<=F;f++){if(F>20&&f%5&&f!==1)continue;const y=28+(F-f)*ch;s+=`<text x="${lw-6}" y="${y+ch/2+4}" text-anchor="end" font-size="10" fill="currentColor" opacity=".7">${f}</text>`}
+  for(const p of us){const x=lw+p.tw*(tw+gap)+p.u*cw,y=28+(F-p.fl)*ch,st=pstat(L,p),on=sel===p.no;let fill=SC[st];if(heat){const v=(taps[p.no]||0)/maxT;fill=`color-mix(in srgb,#d6339b ${Math.round(8+v*92)}%,#f4f1fb)`}
+    s+=`<g class="plot" data-plot="${p.no}" role="button" tabindex="0" aria-label="Flat ${esc(p.label)}, ${p.bhk} BHK, ${SN[st]}"><rect x="${x+1.5}" y="${y+1.5}" width="${cw-3}" height="${ch-3}" rx="3" style="fill:${fill}" stroke="${on?'#fff':'#0002'}" stroke-width="${on?2.5:.6}"/><text x="${x+cw/2}" y="${y+ch/2+4}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" pointer-events="none">${heat?(taps[p.no]||0):p.bhk+'B'}</text></g>`}
+  s+=`<text x="${W/2}" y="${H-12}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".75">Floor numbers on the left · each box is one flat · 2B = 2 BHK</text></svg>`;return s}
+function houseSVG(L){const st=pstat(L,{no:1});return `<svg viewBox="0 0 400 220" role="img" aria-label="${esc(L.title)}, ${SN[st]}"><defs><linearGradient id="hs" x1="0" x2="1"><stop offset="0" stop-color="#6a3df0"/><stop offset=".5" stop-color="#d6339b"/><stop offset="1" stop-color="#ff7a2f"/></linearGradient></defs><rect x="0" y="180" width="400" height="40" style="fill:light-dark(#d9d6e4,#2c2840)"/><polygon points="110,90 200,30 290,90" fill="url(#hs)"/><rect x="125" y="90" width="150" height="90" style="fill:light-dark(#fff,#241f36)" stroke="#6a3df0" stroke-width="2"/><rect x="185" y="125" width="30" height="55" fill="${SC[st]}"/><rect x="140" y="105" width="30" height="25" fill="#ffc23d" opacity=".8"/><rect x="230" y="105" width="30" height="25" fill="#ffc23d" opacity=".8"/><g class="plot" data-plot="1" role="button" tabindex="0" aria-label="See price and landing cost"><rect x="120" y="190" width="160" height="26" rx="13" fill="#17142a"/><text x="200" y="207" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" pointer-events="none">${SN[st]} · tap for cost</text></g></svg>`}
+function freeDetails(L,m){const t=ptOf(L),rows=[['Price range',m?(m[0]===m[1]?lakh(m[0]):lakh(m[0])+' – '+lakh(m[1])):'Sold out']];
+  if(t==='plots')rows.push(['Plot size',`${L.w}×${L.d} ft (${(L.w*L.d).toLocaleString('en-IN')} sq ft)`],['Plots',`${L.rows*L.cols} total, ${m?m[2]:0} available`]);
+  if(t==='apartment')rows.push(['Configurations',(L.unitTypes||[]).map(u=>`${u.name}: ${(+u.carpet).toLocaleString('en-IN')} carpet / ${(+u.sba).toLocaleString('en-IN')} sq ft super built-up`).join('<br>')],['Building',`${L.towers} tower${+L.towers>1?'s':''} × ${L.floors} floors, ${L.perFloor} flats a floor`],['Flats',`${units(L).length} total, ${m?m[2]:0} available`],['Rate',`${inr(L.rate)}/sq ft${+L.floorRise?' + '+inr(L.floorRise)+' floor rise':''}`],['Car parking',`${esc(L.parking||'—')}${L.parking==='Covered'&&+L.parkPrice?' · '+inr(L.parkPrice):''}`]);
+  if(t==='villa'||t==='gated')rows.push(['Homes',(L.unitTypes||[]).map(u=>`${esc(u.name)}: ${(+u.builtUp).toLocaleString('en-IN')} sq ft built-up, ${esc(u.floors)}`).join('<br>')],['Land per home',`${L.w}×${L.d} ft (${(L.w*L.d).toLocaleString('en-IN')} sq ft)`],['Count',`${units(L).length} total, ${m?m[2]:0} available`]);
+  if(t==='house')rows.push(['Configuration',`${L.bhk} BHK, ${L.bath} bathrooms, ${esc(L.hfloors)}`],['Built-up / land',`${sq(L.builtUp)} on ${sq(L.w*L.d)} (${L.w}×${L.d} ft)`],['Age',+L.age?L.age+' years':'New construction'],['Facing',esc(L.facing)],['Car parking',esc(L.parking)],['Water / power',`${esc(L.water)} · ${esc(L.eb)}`],['Price',L.negotiable==='Yes'?'Negotiable':'Fixed']);
+  if(t!=='plots')rows.push(['Status',`${esc(L.cstatus)}${L.cstatus==='Under construction'&&L.possession?', possession '+fmon(L.possession):''}`],['Furnishing',esc(L.furnish||'—')]);
+  if(+L.maint)rows.push(['Maintenance',`${rs(L.maint)}/sq ft a month`]);
+  if(+L.landAcres)rows.push(['Project land',`${L.landAcres} acres${+L.openPct?', '+L.openPct+'% open space':''}`]);
+  if((L.amenSel||[]).length)rows.push([t==='gated'?'Community amenities':'Amenities',(L.amenSel||[]).map(esc).join(', ')]);
+  rows.push(['Area',esc(L.locality)]);if(L.amen)rows.push(['Highlights',esc(L.amen)]);
+  return `<dl class="kv">${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`}
+
+function browseView(){const c=cfg();
+  const all=Object.values(S.data.listings).filter(l=>l.status==='approved');
+  const locs=[...new Set(all.map(l=>l.locality))].sort();
+  let ls=all.filter(l=>(!S.q||(l.title+' '+l.locality+' '+l.sellerName+' '+PT[ptOf(l)].n).toLowerCase().includes(S.q.toLowerCase()))&&(!S.loc||l.locality===S.loc)&&(!S.ptype||ptOf(l)===S.ptype));
+  if(S.bhk){ls=ls.filter(l=>units(l).some(u=>pstat(l,u)==='A'&&(S.bhk==='4'?u.bhk>=4:u.bhk===+S.bhk)))}
+  if(S.budget){ls=ls.filter(l=>{const m=minMax(l);return m&&m[0]<=+S.budget})}
+  ls.sort((a,b)=>(b.id===c.featured)-(a.id===c.featured)||isFeat(b)-isFeat(a)||paused(a)-paused(b));
+  const f=S.data.listings[c.featured];
+  return `<section class="hero"><span class="badge spec" style="background:#ffffff33">Sponsored</span><h1>${esc(c.heroTitle)}</h1><p style="margin:0 0 10px">${esc(c.heroText)}</p>${f&&f.status==='approved'?`<button class="btn plain" data-open="${esc(f.id)}" style="background:#fff;color:#17142a">Featured: ${esc(f.title)}</button>`:''}</section>
+  <div class="seg" role="group" aria-label="Property type" style="flex-wrap:wrap">${[['','All'],...Object.entries(PT).map(([k,v])=>[k,v.n.replace(' project','s').replace('Individual house','Houses').replace('Plot layout','Plots').replace('Gated community','Gated communities')])].map(([k,n])=>`<button data-ptf="${k}" aria-pressed="${S.ptype===k}">${n}</button>`).join('')}</div>
+  <div class="filters" style="grid-template-columns:2fr 1fr 1fr 1fr"><input id="q" type="search" placeholder="Search project, area or developer" value="${esc(S.q)}" aria-label="Search"><select id="loc" aria-label="Locality"><option value="">All localities</option>${locs.map(l=>`<option ${S.loc===l?'selected':''}>${esc(l)}</option>`).join('')}</select><select id="bhk" aria-label="Bedrooms"><option value="">Any BHK</option>${['1','2','3','4'].map(b=>`<option value="${b}" ${S.bhk===b?'selected':''}>${b}${b==='4'?'+':''} BHK</option>`).join('')}</select><select id="bud" aria-label="Budget"><option value="">Any budget</option>${[3000000,5000000,8000000,12000000,20000000].map(b=>`<option value="${b}" ${+S.budget===b?'selected':''}>Up to ${lakh(b)}</option>`).join('')}</select></div>
+  <div class="list">${ls.map(card).join('')||'<p class="mut">No listings match. Clear a filter to see more.</p>'}</div>`;
+}
+function card(L){const m=minMax(L),v=L.verified||{};const p=paused(L);
+  return `<button class="lc" data-open="${esc(L.id)}"><div class="cov">${coverSVG(L)}${coverOf(L)?`<img src="${esc(safeUrl(coverOf(L).url))}" alt="" loading="lazy">`:''}</div><div class="bd"><div class="row" style="justify-content:space-between"><h3>${esc(L.title)}</h3>${isFeat(L)?'<span class="badge spec">Featured</span>':''}</div><div class="mut small">${PT[ptOf(L)].n} · ${esc(L.locality)} · ${esc(L.sellerName)}</div><div class="pr">${m?(m[0]===m[1]?lakh(m[0]):lakh(m[0])+' – '+lakh(m[1])):'Sold out'}</div><div class="small mut">${summary(L,m)}${photosOf(L).length?' · '+photosOf(L).length+' photos':''}${videosOf(L).length?' · video':''}</div><div class="stat">${L.cstatus&&ptOf(L)!=='plots'?`<span class="badge ${L.cstatus==='Ready to move'?'':'warn'}">${esc(L.cstatus)}</span>`:''}${v.dtcp?'<span class="badge">DTCP approved</span>':''}${v.cmda?'<span class="badge">CMDA approved</span>':''}${v.rera?'<span class="badge">RERA registered</span>':''}${v.bank?'<span class="badge">Bank loan eligible</span>':''}${coOk(L)?'<span class="badge spec">Verified company</span>':''}${p?'<span class="badge warn">Paused: awaiting seller check-in</span>':''}</div></div></button>`}
+
+function detailView(L){const m=minMax(L),v=L.verified||{},u=unlocked(L),mine=canPlots(L),t=ptOf(L),one=PT[t].one.toLowerCase();
+  return `<button class="btn plain" data-act="back">← Back</button>
+  <h1>${esc(L.title)}</h1><p class="mut" style="margin:0">${PT[t].n} · ${esc(L.locality)}, Chennai · ${esc(L.sellerName)} (${esc(ROLES[L.sellerRole]||'Seller')})</p>
+  <div class="stat" style="margin:8px 0 12px">${t!=='plots'&&L.cstatus?`<span class="badge ${L.cstatus==='Ready to move'?'':'warn'}">${esc(L.cstatus)}</span>`:''}${coOk(L)?'<span class="badge spec">Verified company</span>':''}${v.dtcp?'<span class="badge">DTCP approved</span>':''}${v.cmda?'<span class="badge">CMDA approved</span>':''}${v.rera?'<span class="badge">RERA registered</span>':''}${v.bank?'<span class="badge">Bank loan eligible</span>':''}${paused(L)?'<span class="badge warn">Paused: seller hasn\'t confirmed in 14 days</span>':''}${L.status!=='approved'?'<span class="badge warn">Not live: '+esc(L.status)+'</span>':''}</div>
+  ${mediaOf(L).length?`<div class="gal" aria-label="Photos and videos">${mediaOf(L).map((x,i)=>x.kind==='video'?`<div>${mediaTag(x)}<span class="vtag">Video</span></div>`:`<button data-photo="${i}" aria-label="Open photo ${i+1}">${mediaTag(x)}</button>`).join('')}</div>`:''}
+  <div class="mapwrap" ${t==='apartment'?'style="overflow-x:auto"':''}>${mapFor(L)}</div>
+  <div class="legend">${S.heat?`<span>Numbers show how many times buyers tapped each ${one}</span>`:Object.entries(SN).map(([k,n])=>`<span><i style="background:${SC[k]}"></i>${n}</span>`).join('')}${mine&&t!=='house'?`<button class="btn ghost sm" data-act="heat">${S.heat?'Show status':'Show tap heatmap'}</button>`:''}</div>
+  <p class="note">${t==='house'?'Tap the house for its price and full landing cost.':`Tap a ${one} to see its size, facing, price and full landing cost.`}</p>
+  <div class="grid2" style="gap:12px">
+  <div class="card"><h3>Free details</h3>${freeDetails(L,m)}</div>
+  <div class="card">${u?`<h3>Unlocked details</h3><dl class="kv"><dt>Exact location</dt><dd><a href="https://www.google.com/maps/search/?api=1&query=${+L.lat},${+L.lng}" target="_blank" rel="noopener">${(+L.lat).toFixed(4)}, ${(+L.lng).toFixed(4)} ↗</a></dd><dt>Seller contact</dt><dd>Masked line, calls ${+L.callFrom}:00–${+L.callTo}:00</dd><dt>Survey no.</dt><dd>${esc(L.survey.no||'—')}, ${esc(L.survey.village)}, ${esc(L.survey.taluk)} taluk</dd><dt>Classification</dt><dd>${esc(L.survey.cls)}</dd><dt>Owner matches seller</dt><dd>${esc(L.survey.ownerMatch)}</dd><dt>EC summary</dt><dd>${esc(L.survey.ec)}</dd><dt>Approval nos.</dt><dd>${esc([L.approval.dtcp,L.approval.cmda,L.approval.rera].filter(Boolean).join(' · ')||'—')}</dd></dl>${L.lookupAt?`<p class="note">Land record checked by the seller on ${fdate(L.lookupAt)}.</p>`:'<p class="note">Survey and EC details are entered by the seller and checked by admin.</p>'}<div class="row" style="margin-top:8px"><button class="btn" data-act="call">Call seller</button><button class="btn ghost" data-act="visit">Book site visit</button></div>`
+  :`<div class="lock"><h3>Unlock full details</h3><p class="small mut" style="margin:0 0 8px">Exact location and directions, masked seller line, survey number, land classification, owner match, EC summary and approval numbers.</p><button class="btn" data-act="unlock">${passOk()?'Unlock with Buyer Pass':'Unlock for 1 credit'}</button> <span class="small mut">${passOk()?S.me.pass.left+' pass unlocks left':'You have '+(S.me.credits||0)}</span></div>`}</div></div>
+  ${canEdit(L)||(S.me.role==='admin')?mediaManager(L):''}
+  ${mine?`<p class="note" style="margin-top:14px">This is your listing. Tap a ${one} to mark it sold or blocked; every change goes in the audit log.</p>`:''}`;
+}
+
+function unitSheet(L,no){const t=ptOf(L);if(t==='plots')return plotSheet(L,no);
+  const p=units(L)[no-1];if(!p)return;const st=pstat(L,p),lc=landing(L,p),c=cfg(),mine=canPlots(L),h=S.data.holds[L.id+'__'+no],mineHold=h&&h.buyerId===S.uid&&st==='R',y=p.type||{};
+  const rows=[];
+  if(t==='apartment')rows.push(['Configuration',esc(y.name||p.bhk+' BHK')],['Carpet area',sq(p.carpet)],['Super built-up area',sq(p.area)],['Floor',`${p.fl} of ${L.floors}, Tower ${tower(p.tw)}`],['Facing',esc(p.facing)],['Bathrooms',+y.bath||'—'],['Balconies',+y.balcony||'—'],['Car parking',esc(L.parking||'—')]);
+  if(t==='villa'||t==='gated')rows.push(['Configuration',esc(y.name||p.bhk+' BHK')],['Land area',`${sq(p.landArea)} (${L.w}×${L.d} ft)`],['Built-up area',sq(p.builtUp)],['Floors',esc(y.floors||'—')],['Bathrooms',+y.bath||'—'],['Facing',esc(p.facing)],['Road in front',L.road+' ft'],['Car parking',esc(L.parking||'—')]);
+  if(t==='house')rows.push(['Configuration',`${L.bhk} BHK, ${L.bath} bathrooms`],['Land area',`${sq(p.landArea)} (${L.w}×${L.d} ft)`],['Built-up area',sq(L.builtUp)],['Floors',esc(L.hfloors)],['Age',+L.age?L.age+' years':'New'],['Facing',esc(L.facing)],['Road in front',L.road+' ft'],['Car parking',esc(L.parking)],['Water',esc(L.water)],['EB connection',esc(L.eb)],['Price',L.negotiable==='Yes'?'Negotiable':'Fixed']);
+  rows.push(['Status',esc(L.cstatus)+(L.cstatus==='Under construction'&&L.possession?', possession '+fmon(L.possession):'')],['Furnishing',esc(L.furnish||'—')]);
+  if(+L.maint)rows.push(['Maintenance',`${rs(L.maint)}/sq ft a month ≈ ${inr(L.maint*(p.area||0))}`]);
+  if(st==='R'&&h)rows.push(['Held until',new Date(h.until).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+(mine?' by '+esc(h.buyerName):'')]);
+  const priceLbl=t==='apartment'?`Flat price (${inr(L.rate)}/sq ft${+L.floorRise&&p.fl>1?' + floor rise':''})`:t==='house'?'House price':`${PT[t].one} price${p.corner?' (+3% corner)':''}`;
+  sheet(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(p.label)}</h2><span class="chip" style="background:${SC[st]};color:#fff">${SN[st]}</span></div>
+  <p class="mut" style="margin:2px 0 8px">${esc(L.title)} · ${PT[t].n}</p>
+  <dl class="kv">${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+  <h3 style="margin-top:16px">Total landing cost</h3>
+  <table class="cost"><tr><td>${priceLbl}</td><td>${inr(p.price)}</td></tr>${lc.park?`<tr><td>Covered car park</td><td>${inr(lc.park)}</td></tr>`:''}<tr><td>Stamp duty ${c.stamp}%${lc.base>lc.price?' (on guideline value)':''}</td><td>${inr(lc.stamp)}</td></tr><tr><td>Registration fee ${c.reg}%</td><td>${inr(lc.reg)}</td></tr><tr><td>${lc.gstR?`GST ${lc.gstR}% (under construction${+lc.gstR===+c.gstAff?', affordable housing':''})`:'GST'}</td><td>${lc.gstR?inr(lc.gst):'Not charged'}</td></tr><tr><td>Legal and documentation</td><td>${inr(lc.legal)}</td></tr><tr class="tot"><td>You pay</td><td>${inr(lc.total)}</td></tr></table>
+  <p class="note">Duty is charged on the higher of the price and guideline value (${inr(L.gv||0)}/sq ft). GST applies only to homes bought under construction; ready-to-move and resale homes carry none. Rates are set by admin; check them on TNREGINET before you register.</p>
+  <div class="row" style="margin-top:12px">
+  ${mine?`<button class="btn plain" data-pst="A" data-no="${no}">Mark available</button><button class="btn plain" data-pst="B" data-no="${no}">Mark blocked</button><button class="btn" data-pst="S" data-no="${no}">Mark sold</button>`
+  :st==='A'?`<button class="btn" data-act="hold" data-no="${no}">Hold 48 hours · ${inr(c.tokenFee)} token</button>`:mineHold?`<button class="btn ghost" data-act="release" data-no="${no}">Release my hold (refund)</button>`:''}
+  <button class="btn plain" data-act="close">Close</button></div>
+  ${!mine&&st==='A'?'<p class="note">The token is fully refundable and well under the 10% RERA advance limit. Verified buyers only.</p>':''}`);
+}
+
+function plotSheet(L,no){const p=geo(L).plots[no-1],st=pstat(L,p),lc=landing(L,p),c=cfg(),mine=canPlots(L);
+  const h=S.data.holds[L.id+'__'+no];const mineHold=h&&h.buyerId===S.uid&&st==='R';
+  sheet(`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Plot ${no}</h2><span class="chip" style="background:${SC[st]};color:#fff">${SN[st]}</span></div>
+  <p class="mut" style="margin:2px 0 0">${esc(L.title)} · faces ${esc(p.facing)}</p>
+  <div class="dims"><div>North<b>${L.w} ft</b></div><div>South<b>${L.w} ft</b></div><div>East<b>${L.d} ft</b></div><div>West<b>${L.d} ft</b></div></div>
+  <dl class="kv"><dt>Area</dt><dd>${p.area.toLocaleString('en-IN')} sq ft · ${(p.area/435.6).toFixed(2)} cents · ${(p.area/2400).toFixed(2)} grounds</dd><dt>In metres</dt><dd>${(L.w*.3048).toFixed(1)} × ${(L.d*.3048).toFixed(1)} m (${(p.area*.0929).toFixed(0)} m²)</dd><dt>Road in front</dt><dd>${L.road} ft</dd><dt>Vastu score</dt><dd>${p.vastu}/100 ${p.face==='North'?'(north-facing)':'(south-facing)'}</dd><dt>Sun</dt><dd>${p.face==='North'?'Front gets soft light all day; back faces south sun':'Front gets strong midday sun'}</dd>${st==='R'&&h?`<dt>Held until</dt><dd>${new Date(h.until).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}${mine?' by '+esc(h.buyerName):''}</dd>`:''}</dl>
+  <h3 style="margin-top:16px">Total landing cost</h3>
+  <table class="cost"><tr><td>Plot price (${inr(L.rate)}/sq ft${p.corner?' + 5% corner':''})</td><td>${inr(p.price)}</td></tr><tr><td>Stamp duty ${c.stamp}%${lc.base>p.price?' (on guideline value)':''}</td><td>${inr(lc.stamp)}</td></tr><tr><td>Registration fee ${c.reg}%</td><td>${inr(lc.reg)}</td></tr><tr><td>Legal and documentation</td><td>${inr(lc.legal)}</td></tr><tr><td>GST</td><td>Not charged on land</td></tr><tr class="tot"><td>You pay</td><td>${inr(lc.total)}</td></tr></table>
+  <p class="note">Duty is charged on the higher of the sale price and guideline value (${inr(L.gv||0)}/sq ft). Rates are set by admin; check them on TNREGINET before you register.</p>
+  <div class="row" style="margin-top:12px">
+  ${mine?`<button class="btn plain" data-pst="A" data-no="${no}">Mark available</button><button class="btn plain" data-pst="B" data-no="${no}">Mark blocked</button><button class="btn" data-pst="S" data-no="${no}">Mark sold</button>`
+  :st==='A'?`<button class="btn" data-act="hold" data-no="${no}">Hold 48 hours · ${inr(c.tokenFee)} token</button>`:mineHold?`<button class="btn ghost" data-act="release" data-no="${no}">Release my hold (refund)</button>`:''}
+  <button class="btn plain" data-act="close">Close</button></div>
+  ${!mine&&st==='A'?'<p class="note">The token is fully refundable and well under the 10% RERA advance limit. Verified buyers only.</p>':''}`);
+}
+
+function listingCard(L){const m=minMax(L),dd=Math.floor((NOW()-(L.lastConfirmed||0))/DAY);const g=units(L),n=g.length,k={A:0,R:0,S:0,B:0};g.forEach(p=>k[pstat(L,p)]++);
+  return `<div class="card"><h3>${esc(L.title)}</h3><div class="small mut">${PT[ptOf(L)].n} · ${esc(L.locality)} · ${summary(L,null)} · ${m?(m[0]===m[1]?lakh(m[0]):lakh(m[0])+' – '+lakh(m[1])):'sold out'}</div><div class="stat">${L.status==='approved'?'<span class="badge">Live</span>':L.status==='rejected'?'<span class="badge bad">Rejected</span>':'<span class="badge warn">Waiting for admin approval</span>'}${isFeat(L)?`<span class="badge spec">Featured${L.tier!=='featured'&&L.boostUntil?' until '+fdate(L.boostUntil):''}</span>`:''}${paused(L)?'<span class="badge bad">Paused</span>':''}${L.lookupAt?'<span class="badge">Land record checked</span>':''}${mediaOf(L).length?`<span class="badge">${photosOf(L).length} photos${videosOf(L).length?' · '+videosOf(L).length+' video':''}</span>`:'<span class="badge warn">No photos yet</span>'}</div>
+  <div style="display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line);margin:8px 0 4px" aria-label="${k.A} available, ${k.R} reserved, ${k.S} sold, ${k.B} blocked">${['A','R','S','B'].map(x=>`<span style="width:${(k[x]/n*100).toFixed(1)}%;background:${SC[x]}"></span>`).join('')}</div><div class="small mut">${k.A} available · ${k.R} reserved · ${k.S} sold · ${k.B} blocked · last check-in ${dd===0?'today':dd+' days ago'}</div>
+  <div class="row" style="margin-top:8px"><button class="btn sm" data-open="${esc(L.id)}">Open</button><button class="btn ghost sm" data-act="confirm" data-id="${esc(L.id)}">Confirm available</button>${canEdit(L)?`<button class="btn plain sm" data-act="editl" data-id="${esc(L.id)}">Edit</button>`:''}<button class="btn plain sm" data-act="lookup" data-id="${esc(L.id)}">Land-record lookup</button></div></div>`}
+
+function sellView(){if(S.edit)return formView();const tid=myTid(),e=ent(tid),mine=Object.values(S.data.listings).filter(l=>l.sellerId===S.uid&&!l.companyId);
+  return `<div class="row" style="justify-content:space-between"><h1>My listings</h1><button class="btn" data-act="new">+ Add listing</button></div>
+  <p class="small mut" style="margin:0">${esc(e.P.n)} · ${tenantListings(tid).length} of ${lim(e.P.list)} listings · ${e.lookLeft} land-record lookups left</p>
+  ${mine.length?`<div class="list" style="margin-top:12px">${mine.map(listingCard).join('')}</div>`
+  :`<div class="card" style="margin-top:12px"><h3>No listings yet</h3><p class="mut">List a plot layout, an apartment project, villas, a gated community or a single house. Manai draws the tappable map or floor chart from the details you enter.</p><button class="btn" data-act="new">Add a listing</button></div>`}
+  <p class="note" style="margin-top:14px">Listings must be confirmed every 14 days (by a WhatsApp tap in production) or they pause automatically. The button stands in for that message.</p>`;
+}
+function newListing(t){const base={ptype:t,title:'',locality:'',lat:12.9,lng:80.2,approval:{dtcp:'',cmda:'',rera:'',bank:false},survey:{no:'',village:'',taluk:'',cls:'',ec:'',ownerMatch:'Yes'},callFrom:9,callTo:19,tier:'free',amen:'',amenSel:[]};
+  if(t==='plots')return {...base,rows:4,cols:8,w:30,d:40,road:30,rate:3000,gv:1800};
+  if(t==='apartment')return {...base,towers:2,floors:8,perFloor:4,rate:6500,floorRise:30,gv:4000,unitTypes:[{name:'2 BHK',bhk:2,carpet:850,sba:1150,bath:2,balcony:1,facing:'East'},{name:'3 BHK',bhk:3,carpet:1150,sba:1550,bath:3,balcony:2,facing:'North'}],cstatus:'Under construction',possession:'2028-06',parking:'Covered',parkPrice:300000,maint:3,furnish:'Unfurnished',landAcres:2.5,openPct:60,amenSel:['Lifts','Power backup','24×7 security','CCTV','Gym','Children\'s play area']};
+  if(t==='villa')return {...base,rows:2,cols:6,w:30,d:50,road:30,gv:2500,unitTypes:[{name:'3 BHK villa',bhk:3,builtUp:1750,bath:3,floors:'G+1',price:9500000},{name:'4 BHK villa',bhk:4,builtUp:2300,bath:4,floors:'G+2',price:13500000}],cstatus:'Under construction',possession:'2027-12',parking:'Covered',furnish:'Semi-furnished',maint:0};
+  if(t==='gated')return {...base,rows:4,cols:8,w:30,d:45,road:30,gv:2200,unitTypes:[{name:'3 BHK row house',bhk:3,builtUp:1600,bath:3,floors:'G+1',price:8200000},{name:'4 BHK villa',bhk:4,builtUp:2200,bath:4,floors:'G+1',price:11800000}],cstatus:'Under construction',possession:'2028-03',parking:'Covered',furnish:'Semi-furnished',maint:2.5,landAcres:6,openPct:45,amenSel:['Clubhouse','Swimming pool','Gym','Children\'s play area','24×7 security','CCTV','Power backup','Jogging track','Landscaped garden','Sewage treatment plant']};
+  return {...base,w:30,d:40,road:30,builtUp:1600,bhk:3,bath:3,hfloors:'G+1',age:5,facing:'East',parking:'Covered',water:'Corporation + borewell',eb:'Three phase',price:9500000,negotiable:'Yes',cstatus:'Ready to move',furnish:'Semi-furnished',gv:4000};
+}
+function pickerView(){return `<button class="btn plain" data-act="cancel">← Cancel</button><h1>What are you listing?</h1><div class="list" style="margin-top:12px">${Object.entries(PT).map(([k,v])=>`<button class="lc" data-pick="${k}" style="padding:16px"><h3>${v.n}</h3><p class="small mut" style="margin:4px 0 0">${v.d}</p></button>`).join('')}</div>`}
+function formView(){const L=S.edit;if(L.pick)return pickerView();const t=ptOf(L),c=cfg(),e=ent(L.companyId||myTid());
+  const f=(id,lab,val,type='text',extra='')=>`<div><label for="${id}">${lab}</label><input id="${id}" type="${type}" value="${esc(val??'')}" ${extra}></div>`;
+  const sel=(id,lab,opts,val)=>`<div><label for="${id}">${lab}</label><select id="${id}">${opts.map(o=>`<option ${String(val)===String(o)?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+  const num='number',req='min="0" required';
+  const ut=[...(L.unitTypes||[])];while(ut.length<4)ut.push({});
+  let spec='';
+  if(t==='plots')spec=`<h3 style="margin-top:16px">Plot grid</h3><div class="grid3">${f('rw','Rows of plots',L.rows,num,'min="1" max="12" required')}${f('cl','Plots per row',L.cols,num,'min="1" max="16" required')}${f('pw','Plot width (ft)',L.w,num,'min="10" max="200" required')}${f('pd','Plot depth (ft)',L.d,num,'min="10" max="300" required')}${f('rd','Road width (ft)',L.road,num,'min="12" max="100" required')}${f('rt','Price ₹ per sq ft',L.rate,num,'min="100" required')}${f('gv','Guideline value ₹/sq ft',L.gv,num,'min="0"')}</div>`;
+  if(t==='apartment')spec=`<h3 style="margin-top:16px">Building</h3><div class="grid3">${f('tw','Towers',L.towers,num,'min="1" max="6" required')}${f('fl','Floors per tower',L.floors,num,'min="1" max="40" required')}${f('pf','Flats per floor',L.perFloor,num,'min="1" max="12" required')}${f('rt','Price ₹ per sq ft (super built-up)',L.rate,num,'min="100" required')}${f('fr','Floor rise ₹/sq ft per floor',L.floorRise,num,'min="0"')}${f('gv','Guideline value ₹/sq ft',L.gv,num,'min="0"')}${f('la2','Project land (acres)',L.landAcres,num,'min="0" step="any"')}${f('op','Open space %',L.openPct,num,'min="0" max="100"')}</div>
+   <h3 style="margin-top:16px">Flat types</h3><p class="note" style="margin-top:0">Up to 4 types. On each floor, flat 1 uses the first type, flat 2 the second, and so on, repeating. Leave a name blank to skip a row.</p>
+   <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Name</th><th>BHK</th><th>Carpet sq ft</th><th>Super built-up sq ft</th><th>Baths</th><th>Balconies</th><th>Facing</th></tr></thead><tbody>${ut.map((u,i)=>`<tr><td><input id="un${i}" value="${esc(u.name||'')}" maxlength="30" style="min-width:120px" aria-label="Type ${i+1} name"></td><td><input id="ub${i}" type="number" min="1" max="8" value="${esc(u.bhk||'')}" style="min-width:64px" aria-label="Type ${i+1} BHK"></td><td><input id="uc${i}" type="number" min="100" value="${esc(u.carpet||'')}" style="min-width:90px" aria-label="Type ${i+1} carpet area"></td><td><input id="us${i}" type="number" min="100" value="${esc(u.sba||'')}" style="min-width:90px" aria-label="Type ${i+1} super built-up area"></td><td><input id="uba${i}" type="number" min="1" max="8" value="${esc(u.bath||'')}" style="min-width:64px" aria-label="Type ${i+1} bathrooms"></td><td><input id="ubl${i}" type="number" min="0" max="6" value="${esc(u.balcony??'')}" style="min-width:64px" aria-label="Type ${i+1} balconies"></td><td><select id="uf${i}" style="min-width:110px" aria-label="Type ${i+1} facing">${FACE.map(o=>`<option ${u.facing===o?'selected':''}>${o}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>`;
+  if(t==='villa'||t==='gated')spec=`<h3 style="margin-top:16px">${t==='gated'?'Community layout':'Villa layout'}</h3><div class="grid3">${f('rw','Rows of homes',L.rows,num,'min="1" max="12" required')}${f('cl','Homes per row',L.cols,num,'min="1" max="16" required')}${f('pw','Plot width (ft)',L.w,num,'min="15" max="200" required')}${f('pd','Plot depth (ft)',L.d,num,'min="15" max="300" required')}${f('rd','Internal road width (ft)',L.road,num,'min="12" max="100" required')}${f('gv','Guideline value ₹/sq ft (land)',L.gv,num,'min="0"')}${t==='gated'?f('la2','Campus land (acres)',L.landAcres,num,'min="0" step="any"')+f('op','Open space %',L.openPct,num,'min="0" max="100"'):''}</div>
+   <h3 style="margin-top:16px">Home types</h3><p class="note" style="margin-top:0">Up to 4 types, repeated across each row. Corner homes are priced 3% higher. Leave a name blank to skip a row.</p>
+   <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Name</th><th>BHK</th><th>Built-up sq ft</th><th>Baths</th><th>Floors</th><th>Price ₹</th></tr></thead><tbody>${ut.map((u,i)=>`<tr><td><input id="un${i}" value="${esc(u.name||'')}" maxlength="30" style="min-width:130px" aria-label="Type ${i+1} name"></td><td><input id="ub${i}" type="number" min="1" max="8" value="${esc(u.bhk||'')}" style="min-width:64px" aria-label="Type ${i+1} BHK"></td><td><input id="uu${i}" type="number" min="200" value="${esc(u.builtUp||'')}" style="min-width:90px" aria-label="Type ${i+1} built-up area"></td><td><input id="uba${i}" type="number" min="1" max="8" value="${esc(u.bath||'')}" style="min-width:64px" aria-label="Type ${i+1} bathrooms"></td><td><select id="ufl${i}" style="min-width:80px" aria-label="Type ${i+1} floors">${['G','G+1','G+2','G+3'].map(o=>`<option ${u.floors===o?'selected':''}>${o}</option>`).join('')}</select></td><td><input id="up${i}" type="number" min="100000" value="${esc(u.price||'')}" style="min-width:120px" aria-label="Type ${i+1} price"></td></tr>`).join('')}</tbody></table></div>`;
+  if(t==='house')spec=`<h3 style="margin-top:16px">House details</h3><div class="grid3">${f('pw','Plot width (ft)',L.w,num,'min="10" max="300" required')}${f('pd','Plot depth (ft)',L.d,num,'min="10" max="300" required')}${f('bu','Built-up area (sq ft)',L.builtUp,num,'min="200" required')}${f('hb','Bedrooms (BHK)',L.bhk,num,'min="1" max="10" required')}${f('hba','Bathrooms',L.bath,num,'min="1" max="10" required')}${sel('hf','Floors',['G','G+1','G+2','G+3'],L.hfloors)}${f('ag','Age (years, 0 = new)',L.age,num,'min="0" max="100"')}${sel('fc','Facing',FACE,L.facing)}${f('rd','Road width (ft)',L.road,num,'min="8" max="100" required')}${f('hp','Price ₹',L.price,num,'min="100000" required')}${sel('ng','Price negotiable?',['Yes','No'],L.negotiable)}${f('gv','Guideline value ₹/sq ft (land)',L.gv,num,'min="0"')}${sel('wt2','Water supply',['Corporation','Borewell','Corporation + borewell','Tanker'],L.water)}${sel('eb','EB connection',['Single phase','Three phase'],L.eb)}${sel('pk','Car parking',['Covered','Open','None'],L.parking)}</div>`;
+  const status=t==='plots'?'':`<h3 style="margin-top:16px">Status and fittings</h3><div class="grid3">${sel('cs','Construction status',['Ready to move','Under construction'],L.cstatus)}${f('po','Possession (if under construction)',L.possession,'month')}${sel('fu','Furnishing',FURN,L.furnish)}${t!=='house'?sel('pk','Car parking',['Covered','Open','None'],L.parking):''}${t==='apartment'?f('pp','Covered parking price ₹ (0 if included)',L.parkPrice,num,'min="0"'):''}${t!=='house'?f('mt','Maintenance ₹/sq ft a month',L.maint,num,'min="0" step="any"'):''}</div>
+   ${t!=='house'?`<h3 style="margin-top:16px">${t==='gated'?'Community amenities':'Amenities'}</h3><div class="row small">${AMEN.map((a,i)=>`<label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:500"><input type="checkbox" data-amen="${i}" style="width:20px;min-height:20px" ${(L.amenSel||[]).includes(a)?'checked':''}>${esc(a)}</label>`).join('')}</div>`:''}`;
+  const nm={plots:'Layout name',apartment:'Project name',villa:'Project name',gated:'Community name',house:'Listing title (e.g. 3 BHK house near Velachery station)'}[t];
+  return `<button class="btn plain" data-act="cancel">← Cancel</button><h1>${L.id?'Edit':'Add'} ${PT[t].n.toLowerCase()}</h1>
+  <form id="f-list" class="card">
+  <div class="grid2">${f('t',nm,L.title,'text','required maxlength="70"')}${f('lo','Locality',L.locality,'text','required maxlength="40"')}${f('la','Latitude',L.lat,num,'step="any" min="8" max="14" required')}${f('ln','Longitude',L.lng,num,'step="any" min="76" max="81" required')}</div>
+  ${spec}${status}
+  <h3 style="margin-top:16px">Approvals (admin checks each number)</h3><div class="grid2">${f('ad',t==='house'?'DTCP / building plan approval no.':'DTCP approval no.',L.approval.dtcp)}${f('ac',t==='apartment'?'CMDA planning permit no.':'CMDA approval no.',L.approval.cmda)}${f('ar','RERA registration no.'+(t==='house'?' (if any)':''),L.approval.rera)}<div><label for="ab">Bank loan eligible?</label><select id="ab"><option value="0">No</option><option value="1" ${L.approval.bank?'selected':''}>Yes</option></select></div></div>
+  <h3 style="margin-top:16px">Land record</h3><div class="grid2">${f('sn','Survey / sub-division no.',L.survey.no)}${f('sv','Village',L.survey.village)}${f('st','Taluk',L.survey.taluk)}${f('sc','Land classification',L.survey.cls)}${f('se','EC summary',L.survey.ec)}<div><label for="so">Registered owner matches you?</label><select id="so">${['Yes','Partial','No'].map(o=>`<option ${L.survey.ownerMatch===o?'selected':''}>${o}</option>`).join('')}</select></div></div>
+  <h3 style="margin-top:16px">Contact and placement</h3><div class="grid3">${f('cf','Take calls from (hour)',L.callFrom,num,'min="0" max="23"')}${f('ct','Until (hour)',L.callTo,num,'min="1" max="24"')}<div><label for="tr">Placement</label><select id="tr"><option value="free">Standard</option><option value="featured" ${L.tier==='featured'?'selected':''} ${e.P.feat?'':'disabled'}>Featured${e.P.feat?'':' (Growth plan or above)'}</option></select></div></div>
+  <label for="am">Other highlights</label><textarea id="am" rows="2" maxlength="240">${esc(L.amen)}</textarea>
+  <p class="note">Your plan (${esc(e.P.n)}) allows ${lim(e.P.photos)} photos${e.P.videos?' and '+lim(e.P.videos)+' videos':' (no video)'} per listing. ${L.id?'Add or remove photos and videos from the listing page.':'After you submit, the listing page opens so you can add photos and videos.'}</p>
+  <button class="btn" style="width:100%;margin-top:10px">${L.id?'Save changes':'Submit for approval'}</button></form>`;
+}
+function readListingForm(f,o){const v=id=>{const el=f.querySelector('#'+id);return el?el.value.trim():''},n=id=>+v(id),t=ptOf(o);const x={ptype:t};
+  if(t==='plots'||t==='villa'||t==='gated'){x.rows=n('rw');x.cols=n('cl');x.w=n('pw');x.d=n('pd');x.road=n('rd')}
+  if(t==='plots')x.rate=n('rt');
+  if(t==='apartment'){x.towers=n('tw');x.floors=n('fl');x.perFloor=n('pf');x.rate=n('rt');x.floorRise=n('fr');x.landAcres=n('la2');x.openPct=n('op');
+    x.unitTypes=[0,1,2,3].map(i=>({name:v('un'+i),bhk:n('ub'+i),carpet:n('uc'+i),sba:n('us'+i),bath:n('uba'+i),balcony:n('ubl'+i),facing:v('uf'+i)})).filter(u=>u.name)}
+  if(t==='villa'||t==='gated'){x.unitTypes=[0,1,2,3].map(i=>({name:v('un'+i),bhk:n('ub'+i),builtUp:n('uu'+i),bath:n('uba'+i),floors:v('ufl'+i),price:n('up'+i)})).filter(u=>u.name);if(t==='gated'){x.landAcres=n('la2');x.openPct=n('op')}}
+  if(t==='house'){x.w=n('pw');x.d=n('pd');x.builtUp=n('bu');x.bhk=n('hb');x.bath=n('hba');x.hfloors=v('hf');x.age=n('ag');x.facing=v('fc');x.road=n('rd');x.price=n('hp');x.negotiable=v('ng');x.water=v('wt2');x.eb=v('eb');x.parking=v('pk')}
+  if(t!=='plots'){x.cstatus=v('cs');x.possession=v('po');x.furnish=v('fu');if(t!=='house'){x.parking=v('pk');x.maint=n('mt');x.amenSel=[...f.querySelectorAll('[data-amen]')].filter(c=>c.checked).map(c=>AMEN[+c.dataset.amen])}if(t==='apartment')x.parkPrice=n('pp')}
+  x.gv=n('gv');
+  let err='';
+  if((t==='apartment'||t==='villa'||t==='gated')&&!x.unitTypes.length)err='Add at least one '+(t==='apartment'?'flat':'home')+' type with a name';
+  if(t==='apartment'&&x.unitTypes.some(u=>!(u.bhk>0&&u.carpet>0&&u.sba>=u.carpet)))err='Each flat type needs BHK, carpet area, and a super built-up area at least as large as the carpet area';
+  if((t==='villa'||t==='gated')&&x.unitTypes.some(u=>!(u.bhk>0&&u.builtUp>0&&u.price>0)))err='Each home type needs BHK, built-up area and price';
+  if(t==='house'&&x.builtUp>x.w*x.d*4)err='Built-up area looks too large for the plot';
+  if(t!=='plots'&&x.cstatus==='Under construction'&&!x.possession)err='Add the expected possession month';
+  return {x,err};
+}
+
+function companyView(){if(S.edit)return formView();const c=coOf(),r=coRole(c);
+  const fld=(id,lab,val,extra='')=>`<div><label for="${id}">${lab}</label><input id="${id}" value="${esc(val)}" ${extra}></div>`;
+  if(!c)return `<h1>Company console</h1><p class="mut">Register your property company to list projects under one verified brand, add your team and track every plot and lead in one place. You start with a ${ADDON.trialDays}-day Developer Growth trial — no card needed.</p>
+  <form id="f-co" class="card"><div class="grid2">${fld('cn','Company name','','required maxlength="80"')}${fld('cg','GSTIN','','required maxlength="15" placeholder="33ABCDE1234F1Z5" style="text-transform:uppercase"')}${fld('cr','RERA promoter / builder ID','','maxlength="40"')}${fld('ca','Office address','','maxlength="120"')}</div><p class="note">Admin checks your GSTIN and RERA ID before the Verified company badge appears on your listings.</p><button class="btn" style="width:100%;margin-top:8px">Register company and start trial</button></form>`;
+  const e=ent(c.id),ps=Object.values(S.data.listings).filter(l=>l.companyId===c.id);let tot=0,av=0,rs=0,sd=0;
+  ps.forEach(L=>units(L).forEach(p=>{tot++;const s=pstat(L,p);if(s==='A')av++;else if(s==='R')rs++;else if(s==='S')sd++}));
+  const leads=Object.values(S.data.leads).filter(l=>l.companyId===c.id);
+  const taps=Object.values(S.data.taps).filter(t=>ps.some(L=>L.id===t.listingId)).reduce((a,t)=>a+Object.values(t.counts||{}).reduce((x,y)=>x+y,0),0);
+  const kpi=[['Projects',ps.length+' / '+lim(e.P.list)],['Available units',av+' / '+tot],['Reserved',rs],['Sold',sd],['Leads',leads.length],['Plot taps',taps]];
+  const isAdm=r==='admin',canAdd=['admin','marketing'].includes(r),seatsUsed=(c.members||[]).length+1;
+  const steps=[['Company KYC approved',c.status==='approved'],['First project added',ps.length>0],['First project live',ps.some(l=>l.status==='approved')],['A teammate added',(c.members||[]).length>0],['Plan chosen',e.paid]];
+  const aud=Object.values(S.data.audit).filter(a=>a.tenantId===c.id).sort((a,b)=>b.at-a.at).slice(0,15);
+  return `<div class="row" style="justify-content:space-between"><h1>${esc(c.name)}</h1><span class="badge ${c.status==='approved'?'':c.status==='pending'?'warn':'bad'}">${c.status==='approved'?'KYC verified':c.status==='pending'?'KYC under review':'KYC rejected'}</span></div>
+  <p class="mut small" style="margin:0">GSTIN ${esc(c.gstin)} · RERA ${esc(c.rera||'—')} · ${esc(e.P.n)} <span class="badge ${SUBST[e.st][1]}">${SUBST[e.st][0]}</span> · you are ${esc(TEAM[r]||r)}</p>
+  ${steps.every(s=>s[1])?'':`<div class="card" style="margin-top:12px"><h3>Getting started</h3><ul class="check">${steps.map(([t,ok])=>`<li class="${ok?'ok':''}">${t}</li>`).join('')}</ul></div>`}
+  <div class="kpis">${kpi.map(([a,b])=>`<div class="card"><div class="small mut">${a}</div><b>${esc(b)}</b></div>`).join('')}</div>
+  <div class="row" style="justify-content:space-between"><h2>Projects</h2>${canAdd?'<button class="btn" data-act="new">+ Add project</button>':''}</div>
+  ${ps.length?`<div class="list">${ps.map(listingCard).join('')}</div>`
+  :`<div class="card"><p class="mut" style="margin:0">No projects yet.${canAdd?' Add your first layout — enter the plot grid and Manai draws the tappable map.':' Ask your company admin or marketing manager to add one.'}</p></div>`}
+  <h2>Team seats <span class="small mut">${seatsUsed} of ${lim(e.seats)} used</span></h2><table class="tbl stack"><thead><tr><th>Name</th><th>Mobile</th><th>Role</th><th></th></tr></thead><tbody><tr><td>${esc(c.ownerUid===S.uid?S.me.name:(c.ownerName||'Owner'))}</td><td>+91 ${esc(c.ownerPhone)}</td><td>Company admin (owner)</td><td></td></tr>${(c.members||[]).map(m=>`<tr><td>${esc(m.name)}</td><td>+91 ${esc(m.phone)}</td><td>${esc(TEAM[m.role]||m.role)}</td><td>${isAdm?`<button class="btn plain sm" data-rmmember="${esc(m.phone)}">Remove</button>`:''}</td></tr>`).join('')}</tbody></table>
+  ${isAdm?`<form id="f-team" class="card" style="margin-top:10px"><h3>Add a seat</h3><div class="grid3">${fld('tn','Name','','required maxlength="50"')}${fld('tp','Mobile number','','required inputmode="numeric" maxlength="10"')}<div><label for="tr2">Role</label><select id="tr2"><option value="sales">Sales executive</option><option value="marketing">Marketing manager</option><option value="admin">Company admin</option></select></div></div><p class="note">Sales executives see leads and mark plots sold or blocked. Marketing managers also add and edit projects. Company admins manage everything, including seats and billing. The person signs in with this mobile number.</p><button class="btn" style="margin-top:6px">Add seat</button></form>`:''}
+  ${e.P.embed?`<h2>Plot map on your website</h2><div class="card"><p class="small mut" style="margin-top:0">Paste this where the map should appear. It shows live plot status, and enquiries land in your Leads tab.</p><pre class="code">${esc(ps.map(L=>`<div data-manai-project="${L.id}"></div>`).join('\n')||'<div data-manai-project="PROJECT_ID"></div>')}\n&lt;script src="https://YOUR-MANAI-DOMAIN/embed.js" async&gt;&lt;/script&gt;</pre><p class="note">Replace YOUR-MANAI-DOMAIN with Manai's production domain once it is deployed.</p></div>`:''}
+  <h2>Audit log</h2>${aud.length?`<table class="tbl stack"><thead><tr><th>When</th><th>Who</th><th>Project</th><th>Change</th></tr></thead><tbody>${aud.map(a=>`<tr><td>${new Date(a.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</td><td>${esc(a.byName)}</td><td>${esc(a.listingTitle)}</td><td>${esc(a.what)}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Plot status changes, edits and holds will be listed here.</p>'}
+  ${isAdm?`<div class="row" style="margin-top:12px"><button class="btn plain" data-act="export">Download company data (JSON)</button></div>
+  <h2>Company profile</h2><form id="f-coedit" class="card"><div class="grid2">${fld('cn','Company name',c.name,'required maxlength="80"')}${fld('cg','GSTIN',c.gstin,'required maxlength="15" style="text-transform:uppercase"')}${fld('cr','RERA promoter / builder ID',c.rera,'maxlength="40"')}${fld('ca','Office address',c.address,'maxlength="120"')}</div><button class="btn plain" style="margin-top:10px">Save profile</button></form>`:''}`;
+}
+
+function billingView(){const tid=myTid(),e=ent(tid),s=e.s,c=coOf();const cyc=S.cyc;
+  const used=tenantListings(tid).length,seatsUsed=c?(c.members||[]).length+1:1;
+  const invs=Object.values(S.data.invoices).filter(i=>i.tenantId===tid).sort((a,b)=>b.date-a.date);
+  const myListings=tenantListings(tid).filter(l=>l.status==='approved');
+  let status='';
+  if(e.st==='trialing')status=`Trial ends ${fdate(s.trialEnd)} (${e.days} days left).`;
+  else if(e.st==='past_due')status=`Payment was due ${fdate(s.status==='trialing'?s.trialEnd:s.periodEnd)}. ${e.days} days of grace left.`;
+  else if(e.st==='readonly')status='Read-only: pay to make changes again.';
+  else if(e.paid)status=s.cancelAt?`Cancels on ${fdate(s.periodEnd)}.`:s.nextPlan?`Moves to ${PLANS[s.nextPlan].n} on ${fdate(s.periodEnd)}.`:`Renews ${fdate(s.periodEnd)} · ${inr(s.cycle==='y'?e.P.y:e.P.m)} + GST ${s.cycle==='y'?'a year':'a month'}.`;
+  else status='Free plan.';
+  const order=c?['growth','pro','enterprise','free']:S.me.role==='agent'||S.me.role==='other'?['starter','growth','free']:['free','starter'];
+  return `<h1>Billing and plan</h1><p class="mut small" style="margin:0">${esc(myTName())}${c?' · GSTIN '+esc(c.gstin):''}</p>
+  <div class="grid2" style="gap:12px;margin-top:14px">
+   <div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(e.P.n)}</h3><span class="badge ${SUBST[e.st][1]}">${SUBST[e.st][0]}</span></div><p class="small" style="margin:4px 0 10px">${esc(status)}</p>
+   <div class="row">${['past_due','readonly'].includes(e.st)&&s&&s.status!=='trialing'?'<button class="btn" data-act="renew">Pay now</button>':''}${e.paid&&!s.cancelAt?'<button class="btn plain sm" data-plan="free">Cancel subscription</button>':''}${e.paid&&(s.cancelAt||s.nextPlan)?`<button class="btn plain sm" data-plan="${esc(s.plan)}" data-cyc="${esc(s.cycle)}">Keep ${esc(e.P.n)}</button>`:''}</div></div>
+   <div class="card"><h3>Usage this month</h3>${meter(c?'Projects':'Listings',used,e.P.list)}${meter('Team seats',seatsUsed,e.seats)}${meter('Land-record lookups',e.used,e.P.look)}${e.pack?`<p class="small mut" style="margin:4px 0 0">Plus ${e.pack} lookups from packs.</p>`:''}</div>
+  </div>
+  <div class="row" style="justify-content:space-between"><h2>Plans</h2><div class="seg" role="group" aria-label="Billing cycle"><button data-cycle="m" aria-pressed="${cyc==='m'}">Monthly</button><button data-cycle="y" aria-pressed="${cyc==='y'}">Yearly · 2 months free</button></div></div>
+  <div class="plans">${order.map(k=>{const P=PLANS[k],cur=e.plan===k&&(e.paid||e.st==='trialing'||k==='free'),pr=cyc==='y'?P.y:P.m;
+    return `<div class="card ${cur?'cur':''}"><div class="small mut">${esc(P.who)}</div><h3>${esc(P.n)}</h3><div class="price">${k==='enterprise'?'From '+inr(P.m):inr(pr)}<span class="small mut"> ${k==='free'?'':k==='enterprise'?'/month':cyc==='y'?'/year':'/month'}</span></div>
+    <ul><li>${lim(P.list)} ${c?'projects':'listings'}</li><li>${lim(P.photos)} photos${P.videos?', '+lim(P.videos)+' videos':''} per listing</li><li>${lim(P.seats)} team seat${P.seats===1?'':'s'}</li><li>${esc(P.map)}</li><li>${esc(P.crm)}</li><li>${lim(P.look)} land-record lookups a month</li>${P.feat?'<li>Featured placement</li>':''}${P.embed?'<li>Plot map on your own website</li>':''}</ul>
+    ${cur&&e.st!=='trialing'&&!(k!=='free'&&s&&s.cycle!==cyc)?'<button class="btn plain" disabled style="width:100%">Current plan</button>':`<button class="btn ${k==='free'?'plain':''}" style="width:100%" data-plan="${k}" data-cyc="${cyc}">${k==='enterprise'?'Talk to sales':k==='free'?'Switch to free':cur&&e.st==='trialing'?'Subscribe now':'Choose '+esc(P.n.split(' ').pop())}</button>`}</div>`}).join('')}</div>
+  <p class="note">Prices exclude ${ADDON.gst}% GST. Upgrades start now and credit the unused part of your current plan. Downgrades take effect at the end of the billing period. A failed renewal gets ${ADDON.graceDays} days' grace, then the account becomes read-only.</p>
+  <h2>Add-ons</h2><div class="grid3" style="gap:12px">
+   <div class="card"><h3>Extra seat</h3><p class="small mut">${inr(ADDON.seat)} a month per seat. You have ${(s&&s.extraSeats)||0} extra.</p><button class="btn ghost sm" data-addon="seat" ${!c?'disabled':''}>Add a seat</button>${!c?'<p class="note">For company accounts.</p>':''}</div>
+   <div class="card"><h3>Featured boost</h3><p class="small mut">${inr(ADDON.boost)} for ${ADDON.boostDays} days at the top of search.</p>${myListings.length?`<select id="boostL" aria-label="Listing to boost">${myListings.map(l=>`<option value="${esc(l.id)}">${esc(l.title)}</option>`).join('')}</select><button class="btn ghost sm" style="margin-top:8px" data-addon="boost">Boost for ${ADDON.boostDays} days</button>`:'<p class="note">Needs a live listing.</p>'}</div>
+   <div class="card"><h3>Land-record pack</h3><p class="small mut">${ADDON.packN} lookups for ${inr(ADDON.pack)}. They don't expire.</p><button class="btn ghost sm" data-addon="pack">Buy pack</button></div>
+  </div>
+  <h2>Invoices</h2>${invs.length?`<table class="tbl stack"><thead><tr><th>Invoice</th><th>Date</th><th>For</th><th>Total</th><th></th></tr></thead><tbody>${invs.map(i=>`<tr><td>${esc(i.no)}</td><td>${fdate(i.date)}</td><td>${esc(i.lines[0].desc)}${i.lines.length>1?' and more':''}</td><td class="n">${inr(i.total)}</td><td><button class="btn plain sm" data-inv="${esc(i.id)}">View</button></td></tr>`).join('')}</tbody></table>`:'<p class="mut">No invoices yet.</p>'}`;
+}
+
+function leadsView(){const co=coOf();const ls=Object.values(S.data.leads).filter(l=>l.sellerId===S.uid||(co&&l.companyId===co.id)).sort((a,b)=>b.at-a.at);
+  const stages=['New','Contacted','Visited','Token Paid','Closed','Lost'];const cnt=s=>ls.filter(l=>l.stage===s).length;
+  return `<div class="row" style="justify-content:space-between"><h1>Leads</h1>${ls.length?'<button class="btn plain sm" data-act="csv">Download CSV</button>':''}</div><div class="kpis">${stages.map(s=>`<div class="card"><div class="small mut">${s}</div><b>${cnt(s)}</b></div>`).join('')}</div>
+  ${ls.length?`<table class="tbl stack"><thead><tr><th>Buyer</th><th>Listing</th><th>Action</th><th>When</th><th>Stage</th></tr></thead><tbody>${ls.map(l=>`<tr><td>${esc(l.buyerName)}<div class="small mut">${esc(l.buyerPhone)}</div></td><td>${esc(l.listingTitle)}${l.plotNo?' · '+esc(/^\d+$/.test(String(l.plotNo))?'Plot '+l.plotNo:l.plotNo):''}</td><td>${esc(l.kind)}${l.visitAt?'<div class="small mut">'+esc(l.visitAt)+'</div>':''}</td><td>${new Date(l.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</td><td><select data-stage="${esc(l.id)}" aria-label="Stage">${stages.map(s=>`<option ${l.stage===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`
+  :'<div class="card"><p class="mut" style="margin:0">No leads yet. Buyers appear here when they unlock your listing, call, book a visit or hold a plot.</p></div>'}
+  <p class="note">Buyers' numbers stay masked; calls go through the masked line during each buyer's chosen hours.</p>`;
+}
+
+function adminView(){const c=cfg(),L=Object.values(S.data.listings),pend=L.filter(l=>l.status==='pending'),leads=Object.values(S.data.leads);
+  const tids=[...new Set([...Object.keys(S.data.subs),...Object.keys(S.data.companies)])];
+  const rows=tids.map(t=>{const e=ent(t),s=e.s,co=S.data.companies[t];const mrr=e.paid||e.st==='past_due'?((s.amount??(s.cycle==='y'?PLANS[s.plan].y:PLANS[s.plan].m))/(s.cycle==='y'?12:1)):0;return {t,name:(co&&co.name)||(s&&s.name)||t,e,s,mrr}}).sort((a,b)=>b.mrr-a.mrr);
+  const mrr=rows.reduce((a,r)=>a+(r.e.paid?r.mrr:0),0),paying=rows.filter(r=>r.e.paid).length,trials=rows.filter(r=>r.e.st==='trialing').length,due=rows.filter(r=>['past_due','readonly'].includes(r.e.st)).length,cancelling=rows.filter(r=>r.s&&r.s.cancelAt).length;
+  const mk=new Date();mk.setDate(1);mk.setHours(0,0,0,0);const coll=Object.values(S.data.invoices).filter(i=>i.date>=+mk).reduce((a,i)=>a+i.subtotal,0);
+  const reqs=Object.values(S.data.requests).filter(r=>r.status==='Open');
+  return `<h1>Platform admin</h1>
+  <h2>Subscriptions</h2><div class="kpis">${[['MRR',inr(mrr)],['ARR',lakh(mrr*12)],['Paying accounts',paying],['On trial',trials],['Overdue or read-only',due],['Cancelling',cancelling],['Billed this month (ex-GST)',inr(coll)]].map(([a,b])=>`<div class="card"><div class="small mut">${a}</div><b>${esc(b)}</b></div>`).join('')}</div>
+  ${rows.length?`<table class="tbl stack"><thead><tr><th>Account</th><th>Plan</th><th>Status</th><th>MRR</th><th>Override</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.e.P.n)}${r.s&&r.s.cycle==='y'?' (yearly)':''}</td><td><span class="badge ${SUBST[r.e.st][1]}">${SUBST[r.e.st][0]}</span>${r.s&&r.s.cancelAt?' <span class="badge warn">Cancelling</span>':''}</td><td class="n">${inr(r.mrr)}</td><td><div class="row"><select data-ovr="${esc(r.t)}" aria-label="Set plan for ${esc(r.name)}">${Object.entries(PLANS).map(([k,P])=>`<option value="${k}" ${r.e.plan===k?'selected':''}>${esc(P.n)}</option>`).join('')}</select><button class="btn plain sm" data-sx="trial" data-id="${esc(r.t)}">+${ADDON.trialDays}-day trial</button><button class="btn plain sm" data-sx="due" data-id="${esc(r.t)}">Make overdue</button><button class="btn plain sm" data-sx="ro" data-id="${esc(r.t)}">Make read-only</button><button class="btn plain sm" data-sx="ok" data-id="${esc(r.t)}">Restore</button></div></td></tr>`).join('')}</tbody></table><p class="note">Overrides change the plan without an invoice (comped accounts, enterprise deals, support). "Make overdue" and "Make read-only" move the renewal date so you can test the grace period.</p>`:'<p class="mut">No subscriber accounts yet.</p>'}
+  ${reqs.length?`<h2>Sales requests</h2>${reqs.map(q=>`<div class="card" style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><b>${esc(q.name)}</b><span class="small mut">${fdate(q.at)}</span></div><p class="small mut" style="margin:2px 0 6px">${esc(q.kind)} · +91 ${esc(q.phone)}</p><button class="btn plain sm" data-req="${esc(q.id)}">Mark handled</button></div>`).join('')}`:''}
+  <h2>Marketplace</h2><div class="kpis">${[['Live listings',L.filter(l=>l.status==='approved').length],['Waiting',pend.length],['Leads',leads.length],['Detail unlocks',leads.filter(l=>l.kind==='Unlocked details').length]].map(([a,b])=>`<div class="card"><div class="small mut">${a}</div><b>${b}</b></div>`).join('')}</div>
+  <h2>Companies to verify</h2>${Object.values(S.data.companies).length?Object.values(S.data.companies).sort((a,b)=>(a.status!=='pending')-(b.status!=='pending')).map(c=>`<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><h3>${esc(c.name)}</h3><span class="badge ${c.status==='approved'?'':c.status==='pending'?'warn':'bad'}">${esc(c.status)}</span></div><p class="small mut" style="margin:0 0 6px">GSTIN ${esc(c.gstin)} · RERA promoter ID ${esc(c.rera||'—')} · ${esc(c.address||'')} · ${(c.members||[]).length+1} seats</p><div class="row">${c.status!=='approved'?`<button class="btn sm" data-comod="approved" data-id="${esc(c.id)}">Approve KYC</button>`:''}${c.status!=='rejected'?`<button class="btn plain sm" data-comod="rejected" data-id="${esc(c.id)}">Reject</button>`:''}</div></div>`).join(''):'<p class="mut">No company registrations yet.</p>'}
+  <h2>Listings to review</h2>${L.length?L.sort((a,b)=>(a.status!=='pending')-(b.status!=='pending')).map(l=>`<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><h3>${esc(l.title)}</h3><span class="badge ${l.status==='approved'?'':l.status==='pending'?'warn':'bad'}">${esc(l.status)}</span></div><p class="small mut" style="margin:0 0 6px">${esc(l.sellerName)} · ${esc(l.locality)} · survey ${esc(l.survey.no||'—')} · owner match ${esc(l.survey.ownerMatch)} · ${photosOf(l).length} photos, ${videosOf(l).length} videos</p>${mediaOf(l).length?`<div class="row" style="margin-bottom:6px">${mediaOf(l).map(m=>`<span style="width:72px;display:inline-block">${m.kind==='video'?'<span class="badge warn">Video</span>':`<img src="${esc(safeUrl(m.url))}" alt="" style="width:72px;height:54px;object-fit:cover;border-radius:6px;display:block">`}<button class="btn plain sm" style="min-height:28px;padding:0 6px;margin-top:2px;font-size:12px" data-rmmedia="${esc(m.id)}" data-lid="${esc(l.id)}">Remove</button></span>`).join('')}</div>`:''}
+  <div class="row small">${[['dtcp','DTCP',l.approval.dtcp],['cmda','CMDA',l.approval.cmda],['rera','RERA',l.approval.rera],['bank','Bank loan',l.approval.bank?'claimed':'']].map(([k,n,num])=>`<label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:500"><input type="checkbox" style="width:20px;min-height:20px" data-badge="${k}" data-id="${esc(l.id)}" ${l.verified&&l.verified[k]?'checked':''} ${num?'':'disabled'}>${n}${num?': '+esc(num):' (none)'}</label>`).join('')}</div>
+  <div class="row" style="margin-top:8px">${l.status!=='approved'?`<button class="btn sm" data-mod="approved" data-id="${esc(l.id)}">Approve</button>`:''}${l.status!=='rejected'?`<button class="btn plain sm" data-mod="rejected" data-id="${esc(l.id)}">Reject</button>`:''}<button class="btn ghost sm" data-feat="${esc(l.id)}">${c.featured===l.id?'Featured on home':'Feature on home'}</button></div></div>`).join(''):'<p class="mut">No listings yet.</p>'}
+  <h2>Pricing</h2><form id="f-price" class="card"><p class="small mut" style="margin-top:0">Change any price or limit and save. New prices apply to new checkouts, upgrades and renewals straight away; nobody is charged again for a period they have already paid. Use 999 for unlimited.</p>
+  <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Plan</th>${PFIELDS.map(f=>`<th>${f[1]}</th>`).join('')}</tr></thead><tbody>${Object.keys(DEF_PLANS).map(k=>`<tr><td class="small mut">${k}</td>${PFIELDS.map(([f,n,ty])=>`<td><input aria-label="${esc(PLANS[k].n)} ${n}" data-pp="${k}.${f}" ${ty==='num'?'type="number" min="0" step="1"':'maxlength="30"'} value="${esc(PLANS[k][f])}" style="min-width:${ty==='num'?'90':'150'}px"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <h3 style="margin-top:16px">Add-ons, buyer prices and billing rules</h3><div class="grid3">${AFIELDS.map(([k,n])=>`<div><label for="pa-${k}">${n}</label><input id="pa-${k}" data-pa="${k}" type="number" min="0" step="any" value="${esc(ADDON[k])}"></div>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><button class="btn">Save pricing</button><button type="button" class="btn plain" data-act="resetprice">Reset to plan defaults</button></div>${(c.pricingAt||(S.data.config.pricing||{}).at)?`<p class="note">Last changed ${fdate((S.data.config.pricing||{}).at)}${(S.data.config.pricing||{}).by?' by '+esc(S.data.config.pricing.by):''}.</p>`:''}</form>
+  <h2>Rates, limits and ad slot</h2><form id="f-cfg" class="card"><div class="grid3">${[['stamp','Stamp duty %',c.stamp],['reg','Registration fee %',c.reg],['legal','Legal charges ₹',c.legal],['tokenFee','Hold token ₹',c.tokenFee],['gstUC','GST % on under-construction homes',c.gstUC],['gstAff','GST % on affordable homes',c.gstAff]].map(([k,n,v])=>`<div><label for="c-${k}">${n}</label><input id="c-${k}" type="number" step="any" min="0" value="${esc(v)}"></div>`).join('')}</div><label for="c-ht">Home banner title</label><input id="c-ht" value="${esc(c.heroTitle)}" maxlength="70"><label for="c-hx">Home banner text</label><input id="c-hx" value="${esc(c.heroText)}" maxlength="120"><button class="btn" style="margin-top:12px">Save settings</button></form>`;
+}
+
+function accountView(){const m=S.me,pay=m.payments||[];
+  return `<h1>${esc(m.name)}</h1><p class="mut" style="margin:0">+91 ${esc(m.phone)} · ${esc(ROLES[m.role])}</p>
+  <div class="grid2" style="gap:12px;margin-top:14px">
+  <div class="card"><h3>Verified Buyer</h3>${m.verified?`<p><span class="badge">Verified</span> PAN ${esc(m.pan)} · via DigiLocker</p><p class="small mut">You can hold plots, call sellers and book site visits.</p>`:`<p class="small mut">Verify once to hold plots, call sellers and book site visits. This stops brokers scraping numbers.</p><form id="f-kyc"><label for="pan">PAN</label><input id="pan" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase" required><button class="btn" style="margin-top:10px">Verify with DigiLocker</button></form><p class="note">Test mode: checks the PAN format only. Production fetches it from DigiLocker with your consent.</p>`}</div>
+  <div class="card"><h3>Credits and Buyer Pass</h3><p style="margin:4px 0"><b style="font-size:26px">${m.credits||0}</b> <span class="mut">credits · 1 unlocks one listing</span></p>${passOk()?`<p class="small"><span class="badge spec">Buyer Pass</span> ${m.pass.left} unlocks left until ${fdate(m.pass.until)}</p>`:''}<div class="row"><button class="btn sm" data-buy="3">3 for ${inr(ADDON.c3)}</button><button class="btn ghost sm" data-buy="10">10 for ${inr(ADDON.c10)}</button><button class="btn ghost sm" data-buy="pass">Buyer Pass · ${inr(ADDON.pass)}</button></div><p class="note">Buyer Pass: ${ADDON.passN} unlocks over ${ADDON.passDays} days. Prices exclude GST.</p></div>
+  <div class="card"><h3>When sellers may call you</h3><form id="f-win" class="row"><select id="wf" style="flex:1" aria-label="From">${[...Array(24).keys()].map(h=>`<option value="${h}" ${+(m.winFrom??17)===h?'selected':''}>${h}:00</option>`).join('')}</select><span>to</span><select id="wt" style="flex:1" aria-label="To">${[...Array(24).keys()].map(h=>`<option value="${h+1}" ${+(m.winTo??20)===h+1?'selected':''}>${h+1}:00</option>`).join('')}</select><button class="btn plain">Save</button></form></div>
+  <div class="card"><h3>Role</h3><select id="role">${Object.entries(ROLES).map(([k,n])=>`<option value="${k}" ${m.role===k?'selected':''}>${esc(n)}</option>`).join('')}</select><p class="note">Switch roles to try the buyer, seller and admin sides.</p><button class="btn plain" data-act="logout" style="margin-top:6px">Sign out</button></div></div>
+  ${pay.length?`<h2>Receipts</h2><table class="tbl stack"><thead><tr><th>Invoice</th><th>Date</th><th>For</th><th>Total</th><th></th></tr></thead><tbody>${pay.map((i,k)=>`<tr><td>${esc(i.no)}</td><td>${fdate(i.date)}</td><td>${esc(i.lines[0].desc)}</td><td class="n">${inr(i.total)}</td><td><button class="btn plain sm" data-rcpt="${k}">View</button></td></tr>`).join('')}</tbody></table>`:''}
+  <p class="note" style="margin-top:14px">Demo copy: data is saved in this browser only. <button type="button" class="btn plain sm" data-act="resetdemo">Reset demo data</button></p>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,[data-plot]');if(!t)return;const d=t.dataset;
+  if(d.tab){$('#sheet').hidden=true;S.view=d.tab;S.open=null;S.edit=null;S.heat=false;render();scrollTo(0,0);location.hash=d.tab;return}
+  if(d.open){$('#sheet').hidden=true;S.sel=null;S.open=d.open;S.heat=false;render();scrollTo(0,0);return}
+  const L=S.open&&S.data.listings[S.open];
+  if(d.plot&&L){const no=+d.plot;if(!canPlots(L)){const id=L.id+'__'+S.uid,cur=S.data.taps[id]||{listingId:L.id,counts:{}};const counts={...cur.counts,[no]:(cur.counts[no]||0)+1};put('taps',id,{listingId:L.id,counts},true)}S.sel=no;render();unitSheet(L,no);return}
+  if(d.pst&&L){if(!guard(tidOf(L)))return;const s=(L.plots||'').split(''),from=pstat(L,{no:+d.no});s[+d.no-1]=d.pst;if(d.pst!=='A')await del('holds',L.id+'__'+d.no);await put('listings',L.id,{...L,plots:s.join('')});await audit(L,`${unitLabel(L,+d.no)}: ${SN[from]} → ${SN[d.pst]}`);close();toast(unitLabel(L,+d.no)+' marked '+SN[d.pst].toLowerCase());return}
+  if(d.buy){const P={3:[3,+ADDON.c3,'3 unlock credits'],10:[10,+ADDON.c10,'10 unlock credits'],pass:[0,+ADDON.pass,`Buyer Pass, ${ADDON.passDays} days, ${ADDON.passN} unlocks`]}[d.buy];
+    checkout({title:'Buy '+P[2],lines:[{desc:P[2],amt:P[1]}],tid:'b_'+S.uid,tname:S.me.name,buyer:true,after:async()=>{if(d.buy==='pass')S.me.pass={until:NOW()+ADDON.passDays*DAY,left:+ADDON.passN};else S.me.credits=(S.me.credits||0)+P[0]}});return}
+  if(d.plan){choosePlan(d.plan,d.cyc||S.cyc);return}
+  if(d.cycle){S.cyc=d.cycle;render();return}
+  if(d.addon){const tid=myTid(),en=ent(tid),c=coOf();if(!guard(tid))return;const s=en.s||{tenantId:tid,name:myTName(),plan:'free',status:'active',periodStart:NOW(),periodEnd:NOW()+3650*DAY};
+    if(d.addon==='seat')checkout({title:'Add a team seat',lines:[{desc:'Extra seat, first month',amt:ADDON.seat}],tid,tname:myTName(),gstin:c?c.gstin:'',after:()=>put('subs',tid,{...s,extraSeats:(s.extraSeats||0)+1})});
+    if(d.addon==='pack')checkout({title:'Land-record pack',lines:[{desc:ADDON.packN+' land-record lookups',amt:ADDON.pack}],tid,tname:myTName(),gstin:c?c.gstin:'',after:()=>put('subs',tid,{...s,packLookups:(s.packLookups||0)+ADDON.packN})});
+    if(d.addon==='boost'){const l=S.data.listings[$('#boostL').value];if(!l)return;const from=Math.max(NOW(),l.boostUntil||0);checkout({title:'Featured boost',lines:[{desc:`Featured boost for ${l.title}, ${ADDON.boostDays} days`,amt:ADDON.boost}],tid,tname:myTName(),gstin:c?c.gstin:'',after:async()=>{const cur=S.data.listings[l.id];await put('listings',l.id,{...cur,boostUntil:from+ADDON.boostDays*DAY});await audit(cur,'Featured boost bought, '+ADDON.boostDays+' days')}})}
+    return}
+  if(d.inv){showInvoice(S.data.invoices[d.inv]);return}
+  if(d.pick){S.edit=newListing(d.pick);render();scrollTo(0,0);return}
+  if(d.ptf!==undefined){S.ptype=d.ptf;render();return}
+  if(d.photo&&L){const ms=mediaOf(L),img=photosOfIdx(L,+d.photo);lightbox(L,img);return}
+  if(d.cover&&L){if(!guard(tidOf(L)))return;await put('listings',L.id,{...L,coverId:d.cover});toast('Cover photo set');return}
+  if(d.rmmedia){await removeMedia(d.lid,d.rmmedia);return}
+  if(d.rcpt){showInvoice(S.me.payments[+d.rcpt]);return}
+  if(d.sx){const s=S.data.subs[d.id]||{tenantId:d.id,name:(S.data.companies[d.id]||{}).name||d.id,plan:'growth',cycle:'m',extraSeats:0,packLookups:0,createdAt:NOW()};let o;
+    if(d.sx==='trial')o={...s,plan:s.plan==='free'?'growth':s.plan,status:'trialing',trialEnd:NOW()+ADDON.trialDays*DAY};
+    if(d.sx==='due')o={...s,status:'active',periodStart:NOW()-33*DAY,periodEnd:NOW()-3*DAY};
+    if(d.sx==='ro')o={...s,status:'active',periodStart:NOW()-40*DAY,periodEnd:NOW()-10*DAY};
+    if(d.sx==='ok')o={...s,status:'active',periodStart:NOW(),periodEnd:NOW()+30*DAY,cancelAt:false};
+    if(o.status==='active'&&o.plan==='free')o.plan='growth';
+    await put('subs',d.id,o);toast('Subscription updated');return}
+  if(d.req){const q=S.data.requests[d.req];await put('requests',q.id,{...q,status:'Handled'});return}
+  if(d.comod){const c=S.data.companies[d.id];await put('companies',d.id,{...c,status:d.comod});toast('Company '+d.comod);return}
+  if(d.rmmember){const c=coOf();if(!guard(c.id))return;await put('companies',c.id,{...c,members:(c.members||[]).filter(m=>m.phone!==d.rmmember)});toast('Seat removed');return}
+  if(d.mod){const l=S.data.listings[d.id];await put('listings',d.id,{...l,status:d.mod});toast('Listing '+d.mod);return}
+  if(d.feat){await put('config','main',{...cfg(),featured:d.feat});toast('Now featured on the home banner');return}
+  switch(d.act){
+    case 'back':$('#sheet').hidden=true;S.open=null;S.heat=false;render();break;
+    case 'close':close();break;
+    case 'dlinv':{const i=S.inv;saveFile('Manai-invoice-'+i.no.replace(/\//g,'-')+'.html',invoiceHTML(i),'Invoice '+i.no);break}
+    case 'lbprev':case 'lbnext':{const l=S.data.listings[S.lb.lid];if(l)lightbox(l,S.lb.i+(d.act==='lbnext'?1:-1));break}
+    case 'copyinv':{const i=S.inv;const txt=['Manai — Tax invoice',i.no+' · '+fdate(i.date),'Billed to: '+i.billTo+(i.gstin?' (GSTIN '+i.gstin+')':''),...i.lines.map(l=>l.desc+': '+inr(l.amt)),'CGST: '+inr(i.gst/2),'SGST: '+inr(i.gst/2),'Total paid: '+inr(i.total),'Paid by '+i.method].join('\n');download('Invoice '+i.no,txt);break}
+    case 'copyexp':{const ta=$('#exp');ta.select();try{await navigator.clipboard.writeText(ta.value);toast('Copied')}catch(err){toast('Text selected — press Ctrl+C (or Cmd+C) to copy')}break}
+    case 'resetdemo':sheet('<h2 style="margin-top:0">Reset the demo?</h2><p>All accounts, listings you added, uploads, leads, subscriptions and invoices in this browser are deleted, and the sample data comes back. This cannot be undone.</p><div class="row"><button class="btn" data-act="resetdemo2">Reset demo</button><button class="btn plain" data-act="close">Cancel</button></div>');break;
+    case 'resetdemo2':try{localStorage.removeItem(LKEY)}catch(e){}try{await IDB.clear()}catch(e){}location.reload();break;
+    case 'resetprice':sheet('<h2 style="margin-top:0">Reset pricing?</h2><p>All plan prices, limits and add-ons go back to the business-plan defaults.</p><div class="row"><button class="btn" data-act="resetprice2">Reset pricing</button><button class="btn plain" data-act="close">Cancel</button></div>');break;
+    case 'resetprice2':close(true);await put('config','pricing',{plans:{},addons:{},at:NOW(),by:S.me.name});toast('Pricing reset to defaults.');break;
+    case 'pay':payNow(false);break;
+    case 'payfail':payNow(true);break;
+    case 'retry':if(S.co)checkout(S.co);break;
+    case 'gobilling':close(true);S.view='billing';S.open=null;S.edit=null;render();scrollTo(0,0);break;
+    case 'renew':renew();break;
+    case 'heat':S.heat=!S.heat;render();break;
+    case 'back-login':S.login.step=1;render();break;
+    case 'unlock':
+      if(passOk()){S.me.pass={...S.me.pass,left:S.me.pass.left-1}}
+      else if((S.me.credits||0)<1){toast('You need a credit. Buy a pack in Account.');S.view='account';S.open=null;render();break}
+      else S.me.credits--;
+      S.me.unlocked=[...(S.me.unlocked||[]),L.id];await saveMe();lead(L,'Unlocked details');toast('Unlocked.');break;
+    case 'call':if(!verified()){toast('Verify as a buyer first (Account tab).');break}{const hr=new Date().getHours(),ok=hr>=L.callFrom&&hr<L.callTo;
+      sheet(`<h2 style="margin-top:0">Call ${esc(L.sellerName)}</h2><p>Your call connects through a masked line, so neither side sees the other's real number.</p><p class="${ok?'':'mut'}">${ok?'The seller is taking calls now.':'The seller takes calls '+(+L.callFrom)+':00–'+(+L.callTo)+':00. We\'ve logged your request so they call back in your window.'}</p><p class="note">Test mode: no call is placed. Production connects through a call-masking provider such as Exotel.</p><button class="btn" data-act="close">Done</button>`);lead(L,ok?'Call':'Callback request');}break;
+    case 'visit':if(!verified()){toast('Verify as a buyer first (Account tab).');break}
+      sheet(`<h2 style="margin-top:0">Book a site visit</h2><form id="f-visit"><label for="vd">Date</label><input id="vd" type="date" min="${new Date().toISOString().slice(0,10)}" required><label for="vt">Time</label><select id="vt">${['9:00','10:30','12:00','15:00','16:30'].map(x=>`<option>${x}</option>`).join('')}</select><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="vp" style="width:20px;min-height:20px"> Request pickup (developer projects)</label><button class="btn" style="width:100%;margin-top:12px">Confirm visit</button></form>`);break;
+    case 'hold':{if(!verified()){toast('Verify as a buyer first (Account tab).');break}const no=+d.no,id=L.id+'__'+no,h=S.data.holds[id];
+      if(h&&h.until>NOW()&&h.buyerId!==S.uid){toast('Someone else just held this '+PT[ptOf(L)].one.toLowerCase()+'.');break}
+      await put('holds',id,{listingId:L.id,plot:no,buyerId:S.uid,buyerName:S.me.name,until:NOW()+2*DAY,token:cfg().tokenFee});await audit(L,`${unitLabel(L,no)}: held 48 h by ${S.me.name}`);lead(L,'Hold',{plotNo:unitLabel(L,no)});close();toast(unitLabel(L,no)+' held for 48 hours. Token payment simulated.');break}
+    case 'release':await del('holds',L.id+'__'+d.no);await audit(L,`${unitLabel(L,+d.no)}: hold released by ${S.me.name}`);close();toast('Hold released. Token refund simulated.');break;
+    case 'new':{const tid=myTid(),en=ent(tid);if(!guard(tid))break;if(tenantListings(tid).length>=en.P.list){upsell(`${en.P.n} allows ${en.P.list} ${coOf()?'project':'listing'}${en.P.list===1?'':'s'}. Upgrade to add more.`);break}
+      S.edit={pick:true};render();scrollTo(0,0);break}
+    case 'editl':{const l=S.data.listings[d.id];if(!guard(tidOf(l)))break;S.edit={...l};render();scrollTo(0,0);break}
+    case 'cancel':S.edit=null;render();break;
+    case 'confirm':{const l=S.data.listings[d.id];if(!guard(tidOf(l)))break;await put('listings',d.id,{...l,lastConfirmed:NOW()});toast('Check-in recorded (stands in for the WhatsApp reply).');break}
+    case 'lookup':{const l=S.data.listings[d.id],tid=tidOf(l),en=ent(tid);if(!guard(tid))break;
+      if(en.lookLeft<1){upsell(en.P.look?`You've used all ${en.P.look} land-record lookups this month. Buy a pack of ${ADDON.packN} or upgrade.`:`${en.P.n} has no land-record lookups. Buy a pack or upgrade.`);break}
+      const s=en.s||{tenantId:tid,name:myTName(),plan:'free',status:'active',periodStart:NOW(),periodEnd:NOW()+3650*DAY};let used=s.usagePeriod===monthKey()?(s.lookupsUsed||0):0,pack=s.packLookups||0;
+      if(used<en.P.look)used++;else pack--;
+      await put('subs',tid,{...s,lookupsUsed:used,packLookups:pack,usagePeriod:monthKey()},true);await put('listings',l.id,{...l,lookupAt:NOW()});await audit(l,'Land-record lookup for survey '+(l.survey.no||'—'));
+      sheet(`<h2 style="margin-top:0">Land record: survey ${esc(l.survey.no||'—')}</h2><dl class="kv"><dt>Village</dt><dd>${esc(l.survey.village||'—')}</dd><dt>Taluk</dt><dd>${esc(l.survey.taluk||'—')}</dd><dt>Classification</dt><dd>${esc(l.survey.cls||'—')}</dd><dt>Owner match</dt><dd>${esc(l.survey.ownerMatch)}</dd><dt>EC summary</dt><dd>${esc(l.survey.ec||'—')}</dd></dl><p class="note">Test mode: shows the details on file and records the lookup against your plan. Production queries the Tamil Nadu land-record services and flags any mismatch.</p><p class="small">${ent(tid).lookLeft} lookups left.</p><button class="btn" data-act="close">Done</button>`);break}
+    case 'csv':{const co=coOf();const ls=Object.values(S.data.leads).filter(l=>l.sellerId===S.uid||(co&&l.companyId===co.id)).sort((a,b)=>b.at-a.at);
+      const rows=[['Date','Buyer','Phone (masked)','Listing','Unit','Action','Visit','Stage'],...ls.map(l=>[new Date(l.at).toISOString().slice(0,10),l.buyerName,l.buyerPhone,l.listingTitle,l.plotNo||'',l.kind,l.visitAt||'',l.stage])];
+      saveFile('manai-leads.csv',rows.map(r=>r.map(csvCell).join(',')).join('\n'),'Leads (CSV)');break}
+    case 'export':{const c=coOf(),ps=Object.values(S.data.listings).filter(l=>l.companyId===c.id);
+      saveFile('manai-company-export.json',JSON.stringify({company:c,subscription:S.data.subs[c.id]||null,projects:ps,leads:Object.values(S.data.leads).filter(l=>l.companyId===c.id),invoices:Object.values(S.data.invoices).filter(i=>i.tenantId===c.id),audit:Object.values(S.data.audit).filter(a=>a.tenantId===c.id),exportedAt:new Date().toISOString()},null,2),'Company data (JSON)');break}
+    case 'logout':S.me=null;S.login={step:1,phone:'',otp:''};S.view='browse';S.open=null;S.edit=null;if(S.mode==='local')localSave();render();break;
+  }
+});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)close();if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.plot){e.preventDefault();e.target.click()}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){S.q=t.value;const p=t.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)}});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='up-media'&&t.files&&t.files.length){const L=S.data.listings[t.dataset.lid];if(L)await uploadMedia(L,t.files);return}
+  if(t.id==='loc'){S.loc=t.value;render()}
+  if(t.id==='bud'){S.budget=t.value;render()}
+  if(t.id==='bhk'){S.bhk=t.value;render()}
+  if(t.id==='role'){S.me.role=t.value;S.view='browse';await saveMe();toast('Role: '+ROLES[t.value])}
+  if(t.dataset.stage){const l=S.data.leads[t.dataset.stage];await put('leads',l.id,{...l,stage:t.value})}
+  if(t.dataset.badge){const l=S.data.listings[t.dataset.id];await put('listings',l.id,{...l,verified:{...(l.verified||{}),[t.dataset.badge]:t.checked}})}
+  if(t.dataset.ovr){const id=t.dataset.ovr,s=S.data.subs[id]||{tenantId:id,name:(S.data.companies[id]||{}).name||id,cycle:'m',extraSeats:0,packLookups:0,createdAt:NOW()};
+    await put('subs',id,{...s,plan:t.value,amount:0,status:'active',periodStart:NOW(),periodEnd:NOW()+30*DAY,trialEnd:null,cancelAt:false,nextPlan:null,comped:true});toast('Plan set to '+PLANS[t.value].n)}
+});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=id=>f.querySelector('#'+id).value.trim();
+  if(f.id==='f-phone'){const p=v('ph').replace(/\D/g,'');if(!/^[6-9]\d{9}$/.test(p)){toast('Enter a valid 10-digit Indian mobile number');return}S.login={step:2,phone:p,otp:String(100000+Math.floor(Math.random()*899999))};render()}
+  else if(f.id==='f-otp'){if(v('otp')!==S.login.otp){toast('That code doesn\'t match. Try again.');return}
+    if(S.mode==='local'){S.uid='p'+S.login.phone;if(S.users[S.login.phone]){S.me=S.users[S.login.phone];localSave();render();return}}
+    else{if(S.me&&S.me.phone===S.login.phone){render();return}
+      try{const p=await S.db.collection('data/users/'+S.uid).doc('profile').get();if(p.exists){S.me={...p.data(),phone:S.login.phone};await saveMe();return}}catch(err){}}
+    S.login.step=3;render()}
+  else if(f.id==='f-prof'){const role=f.querySelector('#rl').value;S.me={uid:S.uid,name:v('nm'),role,phone:S.login.phone,credits:+ADDON.freeCredits,unlocked:[],verified:false,winFrom:17,winTo:20,payments:[]};
+    if(role==='agent'||role==='other'){const tid='u_'+S.uid;await put('subs',tid,{tenantId:tid,name:S.me.name,plan:'starter',cycle:'m',status:'trialing',trialEnd:NOW()+ADDON.trialDays*DAY,periodStart:NOW(),periodEnd:NOW()+ADDON.trialDays*DAY,extraSeats:0,packLookups:0,lookupsUsed:0,usagePeriod:monthKey(),createdAt:NOW()},true)}
+    if(role==='developer')S.view='company';
+    await saveMe();toast(role==='agent'||role==='other'?'Welcome! Your '+ADDON.trialDays+'-day Agent Starter trial has started.':'Welcome! '+ADDON.freeCredits+' free credits added.')}
+  else if(f.id==='f-kyc'){const p=v('pan').toUpperCase();if(!/^[A-Z]{5}\d{4}[A-Z]$/.test(p)){toast('PAN looks wrong — 5 letters, 4 digits, 1 letter');return}S.me.verified=true;S.me.pan=p.slice(0,2)+'XXXXX'+p.slice(-3);await saveMe();toast('Verified Buyer status active')}
+  else if(f.id==='f-win'){S.me.winFrom=+v('wf');S.me.winTo=+v('wt');await saveMe();toast('Call window saved')}
+  else if(f.id==='f-visit'){const L=S.data.listings[S.open];const when=v('vd')+' '+v('vt');lead(L,'Site visit',{visitAt:when+(f.querySelector('#vp').checked?' · pickup':'')});
+    sheet(`<h2 style="margin-top:0">Visit booked</h2><p>${esc(L.title)}, ${esc(when)}.</p><p><a href="https://www.google.com/maps/dir/?api=1&destination=${+L.lat},${+L.lng}" target="_blank" rel="noopener">Open directions to the site in Google Maps ↗</a></p><button class="btn" data-act="close">Done</button>`)}
+  else if(f.id==='f-list'){const o=S.edit,n=id=>+v(id);const {x,err}=readListingForm(f,o);if(err){toast(err);return}
+    const co=coOf();const cid=o.companyId||(co&&['admin','marketing'].includes(coRole(co))?co.id:'');const tid=cid||('u_'+(o.sellerId||S.uid));if(!guard(tid))return;
+    const en=ent(tid);let tier=f.querySelector('#tr').value;
+    if(tier==='featured'){const others=tenantListings(tid).filter(l=>l.id!==o.id&&l.tier==='featured').length;if(others>=en.P.feat){tier='free';toast(`${en.P.n} includes ${en.P.feat} featured ${en.P.feat===1?'project':'projects'}. Saved as standard — buy a Featured boost instead.`)}}
+    const id=o.id||('l'+NOW().toString(36));const old=o.plots||'';
+    const L={...o,...x,id,title:v('t'),locality:v('lo'),lat:n('la'),lng:n('ln'),
+      approval:{dtcp:v('ad'),cmda:v('ac'),rera:v('ar'),bank:f.querySelector('#ab').value==='1'},survey:{no:v('sn'),village:v('sv'),taluk:v('st'),cls:v('sc'),ec:v('se'),ownerMatch:f.querySelector('#so').value},
+      callFrom:n('cf'),callTo:n('ct'),tier,amen:v('am'),sellerId:o.sellerId||S.uid,companyId:cid,sellerName:cid?S.data.companies[cid].name:(o.sellerName||S.me.name),sellerRole:o.sellerRole||S.me.role,sellerPhone:o.sellerPhone||(S.me.phone.slice(0,2)+'XXX XX'+S.me.phone.slice(-3)),
+      status:o.id?o.status:'pending',verified:o.verified||{},lastConfirmed:o.lastConfirmed||NOW(),createdAt:o.createdAt||NOW()};L.plots=Array.from({length:units(L).length},(_,i)=>old[i]||'A').join('');
+    S.edit=null;if(!o.id){S.open=id;S.sel=null}await put('listings',id,L);await audit(L,o.id?'Project details edited':'Project created and sent for approval');if(!o.id||tier===o.tier||tier==='featured')toast(o.id?'Saved':'Submitted for approval. Add photos and videos below.')}
+  else if(f.id==='f-co'||f.id==='f-coedit'){const g=v('cg').toUpperCase();if(!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g)){toast('GSTIN looks wrong — 15 characters, e.g. 33ABCDE1234F1Z5');return}
+    const old=f.id==='f-coedit'?coOf():null;const id=old?old.id:'co'+NOW().toString(36);
+    await put('companies',id,{...(old||{ownerUid:S.uid,ownerPhone:S.me.phone,ownerName:S.me.name,members:[],status:'pending',createdAt:NOW()}),name:v('cn'),gstin:g,rera:v('cr'),address:v('ca')},!old);
+    if(!old)await put('subs',id,{tenantId:id,name:v('cn'),plan:'growth',cycle:'m',status:'trialing',trialEnd:NOW()+ADDON.trialDays*DAY,periodStart:NOW(),periodEnd:NOW()+ADDON.trialDays*DAY,extraSeats:0,packLookups:0,lookupsUsed:0,usagePeriod:monthKey(),createdAt:NOW()});
+    else await put('subs',id,{...(S.data.subs[id]||{tenantId:id}),name:v('cn')},true);
+    toast(old?'Company profile saved':'Company registered. Your '+ADDON.trialDays+'-day Growth trial has started; KYC goes to admin.')}
+  else if(f.id==='f-team'){const c=coOf(),ph=v('tp').replace(/\D/g,'');if(!guard(c.id))return;if(!/^[6-9]\d{9}$/.test(ph)){toast('Enter a valid 10-digit mobile number');return}
+    if(ph===c.ownerPhone||(c.members||[]).some(m=>m.phone===ph)){toast('That number already has a seat');return}
+    const en=ent(c.id);if((c.members||[]).length+1>=en.seats){upsell(`All ${en.seats} seats on ${en.P.n} are in use. Add an extra seat for ${inr(ADDON.seat)} a month or upgrade.`);return}
+    await put('companies',c.id,{...c,members:[...(c.members||[]),{phone:ph,name:v('tn'),role:f.querySelector('#tr2').value}]});toast('Seat added. They sign in with +91 '+ph+'.')}
+  else if(f.id==='f-price'){const plans={},addons={};let bad='';
+    f.querySelectorAll('[data-pp]').forEach(i=>{const [k,fl]=i.dataset.pp.split('.');plans[k]=plans[k]||{};if(fl==='n'){const s=i.value.trim();if(!s)bad='Plan names can\'t be empty';plans[k][fl]=s}else{const x=Number(i.value);if(!(x>=0)||i.value==='')bad='Prices and limits must be 0 or more';plans[k][fl]=Math.round(x)}});
+    f.querySelectorAll('[data-pa]').forEach(i=>{const x=Number(i.value);if(!(x>=0)||i.value==='')bad='Add-on values must be 0 or more';addons[i.dataset.pa]=x});
+    for(const k in plans){if(k!=='free'&&plans[k].list<1)bad=plans[k].n+' must allow at least 1 listing';if(plans[k].seats<1)bad=plans[k].n+' needs at least 1 seat'}
+    if(addons.maxVideoMB>32||addons.maxPhotoMB>32)bad='File size limits can be at most 32 MB (the storage limit)';if(addons.maxVideoMB<1||addons.maxPhotoMB<1)bad='File size limits must be at least 1 MB';if(addons.gst>28)bad='GST above 28% looks wrong';if(addons.trialDays<1||addons.passDays<1||addons.boostDays<1)bad='Trial, pass and boost length must be at least 1 day';
+    if(bad){toast(bad);return}
+    await put('config','pricing',{plans,addons,at:NOW(),by:S.me.name});toast('Pricing saved. New prices are live.')}
+  else if(f.id==='f-cfg'){const c={...cfg()};['stamp','reg','legal','tokenFee','gstUC','gstAff'].forEach(k=>c[k]=+f.querySelector('#c-'+k).value);c.heroTitle=v('c-ht');c.heroText=v('c-hx');await put('config','main',c);toast('Settings saved')}
+});
+const h=location.hash.slice(1);if(['browse','company','sell','leads','admin','account','billing'].includes(h))S.view=h;
+boot();
+}
+</script>
+</body>
+</html>
